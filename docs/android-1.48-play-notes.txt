@@ -1,0 +1,6 @@
+<ru-RU>
+Добавили раздел «Слова». Слова из подсказок можно сохранять в картотеку и повторять по карточкам. Карточки помогают вспомнить сербское слово по русскому или английскому значению и показывают его форму в примере.
+</ru-RU>
+<en-US>
+New Words section: save vocabulary from hints and review it with flashcards. Recall the Serbian word from its Russian or English meaning, then see it highlighted in an example sentence.
+</en-US>

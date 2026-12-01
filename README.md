@@ -1,8 +1,8 @@
 # Serbian Speaking Trainer
 
-## 01.12.2026 — SerboTalk для Android в Google Play
+## 01.12.2026 — SerboTalk 1.48 для Android в Google Play
 
-Обе кнопки Google Play на лендинге ведут на [публичную страницу SerboTalk](https://play.google.com/store/apps/details?id=com.serbiantalk.trainer). Участие в тестировании для установки больше не требуется.
+В рабочей версии доступны картотека, интервальное повторение и подсветка слова в примере. Обе кнопки Google Play на лендинге ведут на [публичную страницу SerboTalk](https://play.google.com/store/apps/details?id=com.serbiantalk.trainer). [Сборка и проверки](docs/android-1.48-release.md) и [заметки для магазина](docs/android-1.48-play-notes.txt).
 
 ## 01.12.2026 — карточки слов в web
 
