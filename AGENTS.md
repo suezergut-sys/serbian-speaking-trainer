@@ -49,7 +49,7 @@
 
 ## Web-first и Android-релизы
 
-- Текущая собранная Android-версия — `1.45` (`versionCode 55`), отдельно согласована владельцем 01.11.2026: восстановлен прежний парольный Review access для Google Play, автоматический Android Premium сохранён. Результаты: `docs/android-1.45-release.md`. Предыдущая сборка — `1.44`/code54; активная Google Play Alpha — `1.43`/code53. Production access одобрен;1.45/code55 опубликована в Open Testing release2 (Console проверена02.11.2026), Play-install приёмка и production отдельно. Обычные доработки web не меняют Android versionCode/versionName/package.json.
+- Текущая собранная Android-версия — `1.47` (`versionCode 57`), отдельно согласована владельцем 01.12.2026. Это APK для проверки с накопленными доработками раздела «Слова». Результаты: `docs/android-1.47-release.md`. Предыдущая локальная сборка — `1.46`/code56. В Google Play Open Testing опубликована `1.45`/code55 (Console проверена 02.11.2026), активная Alpha — `1.43`/code53. Production access одобрен. Приёмка на телефоне и выпуск в Play отмечаются отдельно. Обычные доработки web не меняют Android versionCode/versionName/package.json.
 - Не синхронизируй Android-проект, не собирай APK и не повышай Android-версию без отдельной явной команды пользователя.
 - Дорабатывай и проверяй функции сначала в web-приложении. Изменения, которые должны войти в будущий Android-релиз, накапливай в `docs/android-release-backlog.md`.
 - По команде на Android-релиз перенеси и проверь весь накопленный набор, после чего согласуй следующий номер версии отдельно, учитывая запрет на `2.x`.
