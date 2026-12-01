@@ -23,10 +23,10 @@ describe("Android microphone permissions", () => {
 });
 
 describe("Android release metadata", () => {
-  it("keeps the 1.45 product version and required APK filename aligned", () => {
-    expect(packageJson.version).toBe("1.45.0");
-    expect(androidBuild).toContain("versionCode 55");
-    expect(androidBuild).toContain('versionName "1.45"');
-    expect(androidBuild).toContain('outputFileName = "SerboTalk-andorid16-1.45.apk"');
+  it("keeps the 1.47 product version and required APK filename aligned", () => {
+    expect(packageJson.version).toBe("1.47.0");
+    expect(androidBuild).toContain("versionCode 57");
+    expect(androidBuild).toContain('versionName "1.47"');
+    expect(androidBuild).toContain('outputFileName = "SerboTalk-andorid16-1.47.apk"');
   });
 });
