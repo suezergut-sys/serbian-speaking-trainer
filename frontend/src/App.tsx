@@ -25,6 +25,7 @@ import { SettingsView } from "./SettingsView";
 import { PremiumView } from "./PremiumView";
 import { PremiumBadge } from "./PremiumBadge";
 import { sortedPersonalTopics } from "./personalTopics";
+import { WordCardsAnnouncement } from "./WordCardsAnnouncement";
 import { WordsView } from "./WordsView";
 import { SaveWordOffer } from "./SaveWordOffer";
 import { fetchWordSummary, type WordSummary } from "./api/wordCards";
@@ -971,6 +972,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
     return (
       <div ref={isNative ? undefined : mobileShellRef} className={`android-shell${isNative ? "" : " mobile-web-shell"}`}>
         {wordsDialog}
+        <WordCardsAnnouncement key={account.id} account={account} />
         <RewardOverlay reward={reward?.kind === "twenty" ? reward : undefined} />
         <header className="android-header">
           <strong>Serbo<span>Talk</span></strong>
@@ -1068,6 +1070,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   return (
     <div className="app-shell">
       {wordsDialog}
+      <WordCardsAnnouncement key={account.id} account={account} />
       <RewardOverlay reward={reward?.kind === "twenty" ? reward : undefined} />
       <header className="topbar">
         <button className="brand" type="button" onClick={resetTraining} aria-label={t("SerboTalk — к практике")}>

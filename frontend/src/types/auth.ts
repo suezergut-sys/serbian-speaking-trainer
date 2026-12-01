@@ -10,6 +10,7 @@ export interface UserPreferences {
 }
 
 export interface CurrentUser {
+  word_cards_announcement_dismissed?: boolean;
   can_debug_models?: boolean;
   assistance_enabled?: boolean;
   id: string;
