@@ -174,7 +174,9 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
     </header>
     <div className={mode === "study" ? "words-body words-body--study" : "words-body"}>
       {error && <p className="words-error" role="alert">{t(error)}</p>}
-      {loading && <p role="status">{t("Загружаем карточки…")}</p>}
+      {loading && <p role="status" className={mode === "study" ? "words-card-loading" : undefined}>
+        {t(mode === "study" ? "Загружаем карточку" : "Загружаем карточки…")}
+      </p>}
       {!loading && mode === "study" && !session && <button type="button" onClick={reload}>{t("Повторить загрузку")}</button>}
       {!loading && mode === "study" && session && !card && summary && <div role="status">
         <p>{t(summary.remaining === 0 ? "Дневной лимит повторений исчерпан." : summary.total === 0
@@ -219,7 +221,7 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
     <footer className="words-footer">
       <div className="words-counts">
         <span>{t("К повторению")} <strong>{summary ? summary.new + summary.due : "—"}</strong></span>
-        <span>{t("Осталось сегодня")} <strong>{summary ? `${summary.remaining} / ${summary.limit}` : "—"}</strong></span>
+        <span>{t("Повторений сегодня")} <strong>{summary ? `${summary.remaining} / ${summary.limit}` : "—"}</strong></span>
       </div>
       {mode === "list"
         ? <button type="button" onClick={resumeStudy} disabled={busy}>{t("Назад к словам")}</button>
