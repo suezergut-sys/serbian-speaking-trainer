@@ -19,7 +19,7 @@ const exercise = (id, source) => ({
 });
 const account = {
   id: "user-1", email: "learner@example.invalid", display_name: "Ученик", avatar_url: null,
-  role: "user", access_tier: "free", registered_at: "2026-09-01T10:00:00Z",
+  role: "user", access_tier: "free", word_cards_announcement_dismissed: true, registered_at: "2026-09-01T10:00:00Z",
   last_active_at: "2026-09-29T10:00:00Z",
   daily_usage: { used: 0, limit: 10, remaining: 10, resets_at: "2026-09-30T00:00:00Z" },
 };
@@ -433,5 +433,37 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
     await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
     expect(await deck.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  });
+}
+
+for (const layout of ["web", "android"]) for (const language of ["ru", "en"]) {
+  test(`Words announcement: ${layout} ${language}`, async ({ page }) => {
+    const native = layout === "android";
+    const en = language === "en";
+    await page.setViewportSize(native ? { width: 360, height: 740 } : { width: 1366, height: 900 });
+    if (native) await page.addInitScript(() => { window.CapacitorCustomPlatform = { name: "android" }; });
+    await mockApp(page, []);
+    if (en) await page.evaluate(() => localStorage.setItem("serbotalk.interface-language", "en"));
+    let dismissals = 0;
+    const endpoint = native ? "**/api/auth/me/android-premium" : "**/api/auth/me";
+    await page.route(endpoint, route => route.fulfill({ json: {
+      ...account, access_tier: native ? "premium" : "free", word_cards_announcement_dismissed: false,
+    } }));
+    await page.route("**/api/auth/me/announcements/word-cards/dismissal", route => {
+      dismissals++;
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto("/");
+    const panel = page.getByRole("complementary", { name: en ? "New: Word cards" : "Новое: карточки слов" });
+    await expect(panel).toBeVisible();
+    const bounds = await panel.boundingBox();
+    const viewport = page.viewportSize();
+    expect(bounds.x >= 0 && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height).toBe(true);
+    await panel.getByRole("button", { name: en ? "Close" : "Закрыть" }).click();
+    await expect(panel).toHaveCount(0);
+    await expect.poll(() => dismissals).toBe(1);
+    await page.reload();
+    await expect(page.getByRole("button", { name: en ? "Settings" : "Настройки", exact: true })).toBeVisible();
+    await expect(panel).toHaveCount(0);
   });
 }

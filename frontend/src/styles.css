@@ -1157,3 +1157,31 @@ button { cursor: pointer; background: var(--panel); }
 .words-ratings small { color: var(--muted); }
 .words-list { padding: 0; list-style: none; }
 .words-list li { display: grid; gap: .55rem; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+
+.words-announcement {
+  position: fixed;
+  z-index: 70;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(360px, calc(100% - 24px));
+  padding: .85rem 1rem;
+  color: var(--text);
+  background: var(--reward-background);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px #0007;
+  font-size: .9rem;
+}
+.words-announcement p { margin: .35rem 0 .65rem; color: var(--muted); }
+.words-announcement button {
+  display: block;
+  margin-left: auto;
+  padding: .4rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+}
+.words-announcement button:hover { border-color: var(--blue); }
+.android-shell > .words-announcement { bottom: calc(env(safe-area-inset-bottom) + 76px); }

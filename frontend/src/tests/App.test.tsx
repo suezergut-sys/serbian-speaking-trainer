@@ -318,7 +318,7 @@ describe("App", () => {
       else if (url === "/api/auth/me") body = {
         assistance_enabled: assistanceEnabled,
         id: "user-1", email: "learner@example.com", display_name: "Ученик", avatar_url: null,
-        role, access_tier: "free", registered_at: "2026-09-01T10:00:00Z",
+        role, access_tier: "free", word_cards_announcement_dismissed: true, registered_at: "2026-09-01T10:00:00Z",
         last_active_at: "2026-09-22T10:00:00Z",
         daily_usage: { used: 2, limit: 10, remaining: 8, resets_at: "2026-09-23T00:00:00Z" },
       };
@@ -326,7 +326,7 @@ describe("App", () => {
       else if (url === "/api/transcriptions") body = { text: "Želim da otvorim račun." };
       else if (url === "/api/admin/users") body = [{
         id: "user-1", email: "learner@example.com", display_name: "Ученик", role: "admin",
-        access_tier: "free", registered_at: "2026-09-01T10:00:00Z",
+        access_tier: "free", word_cards_announcement_dismissed: true, registered_at: "2026-09-01T10:00:00Z",
         last_active_at: "2026-09-22T10:00:00Z", phrases_today: 12, daily_limit: null,
       }];
       else if (url === "/api/review-phrases/prepare" && init?.method === "POST") body = {
