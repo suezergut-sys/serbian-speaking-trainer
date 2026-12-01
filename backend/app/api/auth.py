@@ -58,6 +58,14 @@ def claim_android_premium(
     return service.current_response(service.grant_android_premium(user))
 
 
+@router.post("/auth/me/announcements/word-cards/dismissal", status_code=204)
+def dismiss_word_cards_announcement(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    UserService(db).dismiss_word_cards_announcement(user)
+
+
 @router.get("/auth/me/preferences", response_model=UserPreferences)
 def preferences(user: User = Depends(get_current_user)) -> UserPreferences:
     return UserPreferences(assistance_enabled=user.assistance_enabled)

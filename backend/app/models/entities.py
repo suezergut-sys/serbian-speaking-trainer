@@ -297,6 +297,7 @@ class User(Base):
     access_tier: Mapped[str] = mapped_column(String(40), default="free", index=True)
     premium_payment_id: Mapped[str | None] = mapped_column(String(36))
     android_premium_granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    word_cards_announcement_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     assistance_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     last_active_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)

@@ -231,12 +231,17 @@ class UserService:
         self.users.set_assistance(user.id, enabled)
         self.db.commit()
 
+    def dismiss_word_cards_announcement(self, user: User) -> None:
+        self.users.dismiss_word_cards_announcement(user.id)
+        self.db.commit()
+
     def current_response(self, user: User) -> CurrentUserResponse:
         from app.services.model_debug import can_debug
         return CurrentUserResponse(
             can_debug_models=can_debug(user, self.settings),
             id=user.id, email=user.email, display_name=user.display_name, avatar_url=user.avatar_url,
             assistance_enabled=user.assistance_enabled,
+            word_cards_announcement_dismissed=user.word_cards_announcement_dismissed,
             role=user.role, access_tier=user.access_tier, registered_at=user.registered_at,
             last_active_at=user.last_active_at, daily_usage=self.usage(user),
         )

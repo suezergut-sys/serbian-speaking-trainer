@@ -19,7 +19,7 @@ const exercise = (id, source) => ({
 });
 const account = {
   id: "user-1", email: "learner@example.invalid", display_name: "Ученик", avatar_url: null,
-  role: "user", access_tier: "free", registered_at: "2026-09-01T10:00:00Z",
+  role: "user", access_tier: "free", word_cards_announcement_dismissed: true, registered_at: "2026-09-01T10:00:00Z",
   last_active_at: "2026-09-29T10:00:00Z",
   daily_usage: { used: 0, limit: 10, remaining: 10, resets_at: "2026-09-30T00:00:00Z" },
 };
@@ -387,6 +387,7 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await page.route("**/api/sessions/start", route => json(route, { session, exercise: exercise("exercise-1", "Я хочу открыть новый текущий счёт.") }));
     await page.route("**/api/exercises/*/word-hints", route => json(route, { word_ru: en ? "want" : "хочу", translation_sr: "želim" }));
     await page.route("**/api/word-cards/summary", route => json(route, summary()));
+    await page.route(/\/api\/word-cards\?q=/, route => json(route, { cards: [card], has_more: false }));
     await page.route("**/api/word-cards/next", route => json(route, { summary: summary(), card: saved && !rated ? card : null,
       intervals_seconds: { again: 60, hard: 330, good: 600, easy: 86400 } }));
     await page.route("**/api/word-cards", route => {
@@ -425,7 +426,21 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await words.click();
     const deck = page.getByRole("dialog", { name: en ? "Words" : "Слова", exact: true });
     await expect(deck.getByText(`${limit} / ${limit}`)).toBeVisible();
-    await deck.getByRole("button", { name: en ? "Start reviewing" : "Начать повторение" }).click();
+    await expect(deck.getByRole("heading", { name: en ? "to want" : "хотеть", exact: true })).toBeVisible();
+    const viewport = page.viewportSize();
+    const deckBox = await deck.boundingBox();
+    expect(Math.abs(deckBox.height - viewport.height * 2 / 3)).toBeLessThan(1);
+    expect(Math.abs(deckBox.x + deckBox.width / 2 - viewport.width / 2)).toBeLessThan(1);
+    expect(Math.abs(deckBox.y + deckBox.height / 2 - viewport.height / 2)).toBeLessThan(1);
+    const header = deck.locator("header");
+    await expect(header.getByRole("heading", { name: en ? "Words" : "Слова", exact: true })).toBeVisible();
+    const footer = deck.locator("footer");
+    await expect(footer.getByText(en ? "Due for review" : "К повторению", { exact: false })).toBeVisible();
+    const collection = footer.getByRole("button", { name: en ? "Word collection" : "Картотека слов" });
+    await collection.click();
+    await expect(deck.getByRole("heading", { name: en ? "Word collection" : "Картотека слов" })).toBeVisible();
+    await expect(deck.getByRole("listitem").getByText("želeti", { exact: true })).toBeVisible();
+    await footer.getByRole("button", { name: en ? "Back to words" : "Назад к словам" }).click();
     await expect(deck.getByRole("heading", { name: en ? "to want" : "хотеть", exact: true })).toBeVisible();
     await expect(deck.getByText("želeti", { exact: true })).toHaveCount(0);
     await expect(deck.getByText(card.example_sr, { exact: true })).toHaveCount(0);
@@ -435,5 +450,42 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
     await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
     expect(await deck.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    await header.getByRole("button", { name: en ? "Close" : "Закрыть" }).click();
+    await expect(words).toBeDisabled();
+    await expect(words).toContainText("0");
+  });
+}
+
+for (const layout of ["web", "android"]) for (const language of ["ru", "en"]) {
+  test(`Words announcement: ${layout} ${language}`, async ({ page }) => {
+    const native = layout === "android";
+    const en = language === "en";
+    await page.setViewportSize(native ? { width: 360, height: 740 } : { width: 1366, height: 900 });
+    if (native) await page.addInitScript(() => { window.CapacitorCustomPlatform = { name: "android" }; });
+    await mockApp(page, []);
+    if (en) await page.evaluate(() => localStorage.setItem("serbotalk.interface-language", "en"));
+    let dismissals = 0;
+    const endpoint = native ? "**/api/auth/me/android-premium" : "**/api/auth/me";
+    await page.route(endpoint, route => route.fulfill({ json: {
+      ...account, access_tier: native ? "premium" : "free", word_cards_announcement_dismissed: false,
+    } }));
+    await page.route("**/api/auth/me/announcements/word-cards/dismissal", route => {
+      dismissals++;
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto("/");
+    const panel = page.getByRole("complementary", { name: en ? "New: Word cards" : "Новое: карточки слов" });
+    await expect(panel).toBeVisible();
+    const bounds = await panel.boundingBox();
+    const viewport = page.viewportSize();
+    expect(Math.abs(bounds.x + bounds.width / 2 - viewport.width / 2)).toBeLessThan(1);
+    expect(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2)).toBeLessThan(1);
+    expect(bounds.x >= 0 && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height).toBe(true);
+    await panel.getByRole("button", { name: en ? "Close" : "Закрыть" }).click();
+    await expect(panel).toHaveCount(0);
+    await expect.poll(() => dismissals).toBe(1);
+    await page.reload();
+    await expect(page.getByRole("button", { name: en ? "Settings" : "Настройки", exact: true })).toBeVisible();
+    await expect(panel).toHaveCount(0);
   });
 }

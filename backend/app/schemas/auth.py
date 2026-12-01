@@ -53,6 +53,7 @@ class AndroidPremiumClaim(BaseModel):
 
 
 class CurrentUserResponse(BaseModel):
+    word_cards_announcement_dismissed: bool = False
     can_debug_models: bool = False
     assistance_enabled: bool = False
     id: str
