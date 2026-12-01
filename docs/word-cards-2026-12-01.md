@@ -28,3 +28,13 @@
 - Playwright: четыре сценария desktop web и макета Android на RU/EN с подставными API, от предложения сохранить слово до записи оценки. Физическое Android-устройство и production-приёмка отслеживаются отдельно.
 - Полный серверный набор: 500 прошли, 9 отмечены пропущенными. После финального уточнения транзакций прошли 9 целевых проверок карточек и удаления аккаунта.
 - Клиентский набор: 378 проверок. ESLint, typecheck и production build прошли. Браузерные проверки карточек и границ подсказок прошли. Полный mock-набор: 17 прошли. Шесть падений воспроизводятся на `origin/main` с тем же mock Android Premium: сценарии подсказок распознавания, восстановления ответа и desktop-статистики.
+
+## Выпуск web
+
+Проверено 01.12.2026 11:44 МСК. [PR #196](https://github.com/suezergut-sys/serbian-speaking-trainer/pull/196) влит. Оба Vercel deployment имеют состояние READY / production и исходный SHA `28d9cf972d0ecbf737c67c1b62bd02e64b249f8d`.
+
+- [Web](https://serbotalk.app/app): [deployment dpl_HKUtENk3to52MtRE5TQtwxKGwpfu](https://vercel.com/suezerguts-projects/serbian-speaking-trainer/HKUtENk3to52MtRE5TQtwxKGwpfu). Домены `serbotalk.app` и `serbian-speaking-trainer.vercel.app` указывают на этот deployment.
+- [Backend](https://serbian-speaking-trainer-api.vercel.app/api/health): [deployment dpl_3GbhsZg6ejkDoKvKURxcDDpecwdJ](https://vercel.com/suezerguts-projects/serbian-speaking-trainer-api/3GbhsZg6ejkDoKvKURxcDDpecwdJ). Сборка применила PostgreSQL-миграцию `f0e065fafe11 → daea8d771223`. Повторное заполнение каталога прошло с нулём новых записей.
+- `/`, `/app`, `/privacy`, `/api/health` вернули 200. На `/app` видна кнопка входа Google, ошибок страницы 0. Неавторизованные `/api/word-cards/summary` и `/api/word-cards/next` через домен web вернули 401. OpenAPI backend содержит маршрут оценки. Запрос error-логов нового backend за 20 минут не вернул событий.
+- Восемь браузерных сценариев на опубликованном JS прошли на RU/EN для desktop web и общего мобильного интерфейса. Применены синтетические ответы API. Реальный учебный аккаунт и физическое Android-устройство остаются для отдельной приёмки.
+- Этот документ обновлён после выпуска. Никакая новая версия приложения для записи доказательств не развёртывалась.
