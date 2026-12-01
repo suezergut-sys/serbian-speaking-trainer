@@ -184,7 +184,7 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
           : "Сейчас нет карточек к повторению.")}</p>
         {waitingUntil && <p>{t(summary.remaining === 0 ? "Лимит обновится" : "Следующее повторение")} <time dateTime={waitingUntil}>{localTime(waitingUntil)}</time></p>}
       </div>}
-      {mode === "study" && card && !loading && <article className="words-card">
+      {mode === "study" && card && !loading && <article className={revealed ? "words-card words-card--revealed" : "words-card"}>
         <h3 lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</h3>
         {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать ответ")}</button> : <>
           <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>
