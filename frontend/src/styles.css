@@ -1151,7 +1151,7 @@ button { cursor: pointer; background: var(--panel); }
 .words-dialog .words-error, .word-offer .words-error { color: var(--settings-error); }
 .words-card { text-align: center; margin: 1rem 0 0; border: 1px solid var(--line); border-radius: 15px; padding: 1rem; background: var(--panel); }
 .words-card h3 { font-size: clamp(1.4rem, 5vw, 2rem); overflow-wrap: anywhere; margin: .25rem 0 1rem; }
-.words-translation { font-size: 1.2rem; color: var(--cyan); }
+.words-answer { font-size: 1.2rem; color: var(--cyan); }
 .words-ratings { display: grid; gap: .5rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .words-ratings button { display: grid; gap: .25rem; justify-items: center; }
 .words-ratings small { color: var(--muted); }

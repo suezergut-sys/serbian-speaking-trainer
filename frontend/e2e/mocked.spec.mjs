@@ -426,10 +426,12 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     const deck = page.getByRole("dialog", { name: en ? "Words" : "Слова", exact: true });
     await expect(deck.getByText(`${limit} / ${limit}`)).toBeVisible();
     await deck.getByRole("button", { name: en ? "Start reviewing" : "Начать повторение" }).click();
-    await expect(deck.getByRole("heading", { name: "želeti" })).toBeVisible();
-    await expect(deck.getByText(en ? "to want" : "хотеть", { exact: true })).toHaveCount(0);
-    await deck.getByRole("button", { name: en ? "Show translation" : "Показать перевод" }).click();
-    await expect(deck.getByText(en ? "to want" : "хотеть", { exact: true })).toBeVisible();
+    await expect(deck.getByRole("heading", { name: en ? "to want" : "хотеть", exact: true })).toBeVisible();
+    await expect(deck.getByText("želeti", { exact: true })).toHaveCount(0);
+    await expect(deck.getByText(card.example_sr, { exact: true })).toHaveCount(0);
+    await deck.getByRole("button", { name: en ? "Show answer" : "Показать ответ" }).click();
+    await expect(deck.getByText("želeti", { exact: true })).toBeVisible();
+    await expect(deck.getByText(card.example_sr, { exact: true })).toBeVisible();
     await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
     await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
     expect(await deck.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
