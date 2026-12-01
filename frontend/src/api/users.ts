@@ -21,6 +21,13 @@ export async function fetchCurrentUser(signal?: AbortSignal): Promise<CurrentUse
   return account;
 }
 
+export async function dismissWordCardsAnnouncement(signal: AbortSignal): Promise<void> {
+  const response = await authenticatedFetch(apiUrl("/api/auth/me/announcements/word-cards/dismissal"), {
+    method: "POST", signal,
+  });
+  if (!response.ok) throw new Error(`Backend returned ${response.status}`);
+}
+
 export function fetchAdminUsers(signal?: AbortSignal): Promise<AdminUser[]> {
   return getJson<AdminUser[]>("/api/admin/users", signal);
 }

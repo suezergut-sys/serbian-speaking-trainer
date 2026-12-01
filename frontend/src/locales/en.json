@@ -1,8 +1,9 @@
 {
+  "Новое: карточки слов": "New: Word cards",
+  "Откройте подсказку в тренировке, сохраните нужное слово и повторяйте его по карточкам в разделе «Слова».": "Open a hint during practice, save the word, then review it with flashcards in Words.",
   "Слова": "Words",
   "Картотека слов": "Word collection",
   "Назад к словам": "Back to words",
-  "Новые слова": "New words",
   "К повторению": "Due for review",
   "Осталось сегодня": "Remaining today",
   "Загружаем карточки…": "Loading cards…",
@@ -12,7 +13,6 @@
   "Сейчас нет карточек к повторению.": "No cards are due right now.",
   "Лимит обновится": "Limit resets",
   "Следующее повторение": "Next review",
-  "Начать повторение": "Start reviewing",
   "Показать ответ": "Show answer",
   "Не вспомнил": "Forgot",
   "Трудно": "Hard",

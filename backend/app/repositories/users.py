@@ -11,6 +11,9 @@ class UserRepository(Repository[User]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, User)
 
+    def dismiss_word_cards_announcement(self, user_id: str) -> None:
+        self.session.execute(update(User).where(User.id == user_id).values(word_cards_announcement_dismissed=True))
+
     def set_assistance(self, user_id: str, enabled: bool) -> None:
         self.session.execute(update(User).where(User.id == user_id).values(assistance_enabled=enabled))
 

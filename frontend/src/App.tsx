@@ -25,6 +25,7 @@ import { SettingsView } from "./SettingsView";
 import { PremiumView } from "./PremiumView";
 import { PremiumBadge } from "./PremiumBadge";
 import { sortedPersonalTopics } from "./personalTopics";
+import { WordCardsAnnouncement } from "./WordCardsAnnouncement";
 import { WordsView } from "./WordsView";
 import { SaveWordOffer } from "./SaveWordOffer";
 import { fetchWordSummary, type WordSummary } from "./api/wordCards";
@@ -223,7 +224,17 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   const [hintOfferKey, setHintOfferKey] = useState<string>();
   const [savedWordHints, setSavedWordHints] = useState<{ exerciseId: string; words: Map<string, boolean> }>();
 
-  const refreshWords = useCallback(() => { void fetchWordSummary().then(setWordSummary).catch(() => undefined); }, []);
+  const wordSummaryEpochRef = useRef(0);
+  const acceptWordSummary = useCallback((summary: WordSummary) => {
+    wordSummaryEpochRef.current += 1;
+    setWordSummary(summary);
+  }, []);
+  const refreshWords = useCallback((signal?: AbortSignal) => {
+    const epoch = ++wordSummaryEpochRef.current;
+    void fetchWordSummary(signal).then(result => {
+      if (!signal?.aborted && wordSummaryEpochRef.current === epoch) setWordSummary(result);
+    }).catch(() => undefined);
+  }, []);
   const [reviewPhraseCount, setReviewPhraseCount] = useState(0);
   const [session, setSession] = useState<TrainingSession>();
   const [exercise, setExercise] = useState<Exercise>();
@@ -284,11 +295,17 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   useEffect(() => {
     if (startupState !== "ready") return;
     const controller = new AbortController();
-    void fetchWordSummary(controller.signal).then(result => {
-      if (!controller.signal.aborted) setWordSummary(result);
-    }).catch(() => undefined);
+    refreshWords(controller.signal);
     return () => controller.abort();
-  }, [startupState, account.access_tier]);
+  }, [startupState, account.access_tier, refreshWords]);
+  const nextWordsRefresh = wordSummary?.remaining === 0 ? wordSummary.resets_at : wordSummary?.next_due_at;
+  useEffect(() => {
+    if (wordsOpen || !nextWordsRefresh) return;
+    const delay = Math.max(1000, Date.parse(nextWordsRefresh) - Date.now() + 250);
+    if (!Number.isFinite(delay) || delay > 2_147_483_647) return;
+    const timer = window.setTimeout(() => refreshWords(), delay);
+    return () => window.clearTimeout(timer);
+  }, [nextWordsRefresh, refreshWords, wordsOpen]);
   useEffect(() => { startUiTiming("topics"); }, []);
   useEffect(() => {
     if (startupState !== "loading" && topics.length) finishUiTimingWhenVisible("topics", mobileLayout ? ".android-topic-list .android-topic" : ".topics .topic");
@@ -470,11 +487,14 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   }, []);
   useEffect(() => {
     const refreshWhenVisible = () => {
-      if (startupState === "ready" && document.visibilityState === "visible") refreshReadyCatalog();
+      if (startupState === "ready" && document.visibilityState === "visible") {
+        refreshReadyCatalog();
+        refreshWords();
+      }
     };
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => document.removeEventListener("visibilitychange", refreshWhenVisible);
-  }, [refreshReadyCatalog, startupState]);
+  }, [refreshReadyCatalog, refreshWords, startupState]);
   const selectedTopicData = topics.find((topic) => topic.id === selectedTopic);
   const currentTopic = session?.topic ?? selectedTopicData;
   const isReviewMode = session?.topic.id === "review-phrases";
@@ -883,8 +903,13 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   }
 
   const wordCount = wordSummary && Math.min(wordSummary.remaining, wordSummary.new + wordSummary.due);
-  function openWords() { interruptVoice(); setActiveHint(undefined); setWordsOpen(true); }
-  const wordsDialog = wordsOpen && <WordsView alphabet={alphabet} onClose={() => { setWordsOpen(false); refreshWords(); }} onSummary={setWordSummary} onDelete={() => setSavedWordHints(undefined)} />;
+  function openWords() {
+    if (!wordCount) return;
+    interruptVoice();
+    setActiveHint(undefined);
+    setWordsOpen(true);
+  }
+  const wordsDialog = wordsOpen && <WordsView alphabet={alphabet} initialSummary={wordSummary} onClose={() => { setWordsOpen(false); refreshWords(); }} onSummary={acceptWordSummary} onDelete={() => setSavedWordHints(undefined)} />;
   const premiumActive = account.access_tier === "premium" || account.role === "admin";
   const mainTopics = premiumActive ? topics.filter(topic => !topic.is_custom) : topics;
   const personalTopics = premiumActive ? sortedPersonalTopics(topics) : [];
@@ -971,6 +996,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
     return (
       <div ref={isNative ? undefined : mobileShellRef} className={`android-shell${isNative ? "" : " mobile-web-shell"}`}>
         {wordsDialog}
+        <WordCardsAnnouncement key={account.id} account={account} />
         <RewardOverlay reward={reward?.kind === "twenty" ? reward : undefined} />
         <header className="android-header">
           <strong>Serbo<span>Talk</span></strong>
@@ -1008,7 +1034,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
                 <strong>{t("Повторение")}</strong>
                 <small>{reviewPhraseCount}<span>{t("к повторению")}</span></small>
               </button>
-              <button className="android-topic" type="button" onClick={openWords}>
+              <button className="android-topic" type="button" disabled={!wordCount} onClick={openWords}>
                 <span className="topic__icon"><Icon name="bookmark" /></span>
                 <strong>{t("Слова")}</strong>
                 {wordCount !== undefined && <small>{wordCount}<span>{t("к повторению")}</span></small>}
@@ -1068,6 +1094,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   return (
     <div className="app-shell">
       {wordsDialog}
+      <WordCardsAnnouncement key={account.id} account={account} />
       <RewardOverlay reward={reward?.kind === "twenty" ? reward : undefined} />
       <header className="topbar">
         <button className="brand" type="button" onClick={resetTraining} aria-label={t("SerboTalk — к практике")}>
@@ -1099,7 +1126,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
                 <span className="topic__copy"><strong>{t("Фразы для повторения")}</strong><small className="sr-only">{t(reviewPhraseCount ? `${reviewPhraseCount} требуют практики` : "Список пока пуст")}</small></span>
                 <span className="review-topic__count">{reviewPhraseCount}</span>
               </button>
-              <button className="review-topic desktop-topic-card" type="button" onClick={openWords}>
+              <button className="review-topic desktop-topic-card" type="button" disabled={!wordCount} onClick={openWords}>
                 <span className="topic__icon"><Icon name="bookmark" /></span>
                 <span className="topic__copy"><strong>{t("Слова")}</strong></span>
                 {wordCount !== undefined && <span className="review-topic__count">{wordCount}</span>}

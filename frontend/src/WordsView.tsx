@@ -27,11 +27,12 @@ export function WordDialog({ label, onClose, children }: { label: string; onClos
   return <dialog className="words-dialog" ref={ref} aria-label={label} onCancel={event => { event.preventDefault(); onClose(); }}>{children}</dialog>;
 }
 
-export function WordsView({ alphabet, onClose, onSummary, onDelete }: {
-  alphabet: SerbianAlphabet; onClose: () => void; onSummary: (summary: WordSummary) => void; onDelete?: () => void;
+export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDelete }: {
+  alphabet: SerbianAlphabet; initialSummary?: WordSummary; onClose: () => void; onSummary: (summary: WordSummary) => void; onDelete?: () => void;
 }) {
   const language = useLanguage();
-  const [mode, setMode] = useState<"home" | "study" | "list">("home");
+  const [mode, setMode] = useState<"study" | "list">("study");
+  const [summary, setSummary] = useState(initialSummary);
   const [session, setSession] = useState<Awaited<ReturnType<typeof nextWordCard>>>();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<WordCard[]>([]);
@@ -53,6 +54,7 @@ export function WordsView({ alphabet, onClose, onSummary, onDelete }: {
       setRevealed(false);
       setPending(undefined);
       setError("");
+      setSummary(result.summary);
       onSummary(result.summary);
     } catch {
       if (!signal?.aborted) setError("Не удалось загрузить карточки.");
@@ -89,7 +91,6 @@ export function WordsView({ alphabet, onClose, onSummary, onDelete }: {
     return () => controller.abort();
   }, [mode, loadList, refresh]);
 
-  const summary = session?.summary;
   const card = session?.card;
   const waitingUntil = summary && (summary.remaining === 0 ? summary.resets_at : !card ? summary.next_due_at : null);
   useEffect(() => {
@@ -112,8 +113,8 @@ export function WordsView({ alphabet, onClose, onSummary, onDelete }: {
     void loadList(offset);
   }
 
-  function goHome() {
-    setMode("home");
+  function resumeStudy() {
+    setMode("study");
     setError("");
     setDeleteId(undefined);
     reload();
@@ -166,63 +167,65 @@ export function WordsView({ alphabet, onClose, onSummary, onDelete }: {
     }
   }
 
-  const canStudy = !!card && !loading && !busy;
   return <WordDialog label={t("Слова")} onClose={onClose}>
     <header className="words-heading">
-      {mode !== "home" && <button type="button" onClick={goHome} disabled={busy}>{t("Назад к словам")}</button>}
-      <h2>{t(mode === "list" ? "Картотека слов" : "Слова")}</h2>
+      <h2>{t("Слова")}</h2>
       <button type="button" onClick={onClose}>{t("Закрыть")}</button>
     </header>
-    {summary && mode !== "list" && <div className="words-counts">
-      <span>{t("Новые слова")} <strong>{summary.new}</strong></span>
-      <span>{t("К повторению")} <strong>{summary.due}</strong></span>
-      <span>{t("Осталось сегодня")} <strong>{summary.remaining} / {summary.limit}</strong></span>
-    </div>}
-    {error && <p className="words-error" role="alert">{t(error)}</p>}
-    {loading && <p role="status">{t("Загружаем карточки…")}</p>}
-    {!loading && !session && mode !== "list" && <button type="button" onClick={reload}>{t("Повторить загрузку")}</button>}
-    {!loading && mode !== "list" && summary && !card && <div role="status">
-      <p>{t(summary.remaining === 0 ? "Дневной лимит повторений исчерпан." : summary.total === 0
-        ? "Картотека пока пуста. Добавьте слово из подсказки в тренировке."
-        : "Сейчас нет карточек к повторению.")}</p>
-      {waitingUntil && <p>{t(summary.remaining === 0 ? "Лимит обновится" : "Следующее повторение")} <time dateTime={waitingUntil}>{localTime(waitingUntil)}</time></p>}
-      {mode === "study" && error && <button type="button" onClick={reload}>{t("Повторить загрузку")}</button>}
-    </div>}
-    {mode === "home" && <div className="words-actions">
-      <button type="button" disabled={!canStudy} onClick={() => setMode("study")}>{t("Начать повторение")}</button>
-      <button type="button" disabled={loading} onClick={() => { setMode("list"); setItems([]); setHasMore(false); setLoading(true); }}>{t("Картотека слов")}</button>
-    </div>}
-    {mode === "study" && card && !loading && <article className="words-card">
-      <h3 lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</h3>
-      {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать ответ")}</button> : <>
-        <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>
-        <p lang="sr">{displaySerbian(card.example_sr, alphabet)}</p>
-        <p lang={card.source_language}>{card.source_text}</p>
-        <div className="words-ratings">
-          {ratings.map(([rating, label]) => <button key={rating} type="button" disabled={busy || !!pending && pending.rating !== rating} onClick={() => void rate(rating)}>
-            {t(label)}<small>{intervalLabel(session?.intervals_seconds[rating] ?? 60)}</small>
-          </button>)}
-        </div>
+    <div className={mode === "study" ? "words-body words-body--study" : "words-body"}>
+      {error && <p className="words-error" role="alert">{t(error)}</p>}
+      {loading && <p role="status">{t("Загружаем карточки…")}</p>}
+      {!loading && mode === "study" && !session && <button type="button" onClick={reload}>{t("Повторить загрузку")}</button>}
+      {!loading && mode === "study" && session && !card && summary && <div role="status">
+        <p>{t(summary.remaining === 0 ? "Дневной лимит повторений исчерпан." : summary.total === 0
+          ? "Картотека пока пуста. Добавьте слово из подсказки в тренировке."
+          : "Сейчас нет карточек к повторению.")}</p>
+        {waitingUntil && <p>{t(summary.remaining === 0 ? "Лимит обновится" : "Следующее повторение")} <time dateTime={waitingUntil}>{localTime(waitingUntil)}</time></p>}
+      </div>}
+      {mode === "study" && card && !loading && <article className="words-card">
+        <h3 lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</h3>
+        {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать ответ")}</button> : <>
+          <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>
+          <p lang="sr">{displaySerbian(card.example_sr, alphabet)}</p>
+          <p lang={card.source_language}>{card.source_text}</p>
+          <div className="words-ratings">
+            {ratings.map(([rating, label]) => <button key={rating} type="button" disabled={busy || !!pending && pending.rating !== rating} onClick={() => void rate(rating)}>
+              {t(label)}<small>{intervalLabel(session?.intervals_seconds[rating] ?? 60)}</small>
+            </button>)}
+          </div>
+        </>}
+      </article>}
+      {mode === "list" && <>
+        <h3>{t("Картотека слов")}</h3>
+        <label className="words-search">{t("Поиск слов")} <input value={query} maxLength={120} onChange={event => { setItems([]); setHasMore(false); setLoading(true); setQuery(event.target.value); }} /></label>
+        {!loading && !error && items.length === 0 && <p>{t("Слова не найдены.")}</p>}
+        {error && !busy && <button type="button" onClick={() => reloadList(0)}>{t("Повторить загрузку")}</button>}
+        <ul className="words-list">{items.map(item => <li key={item.id}>
+          <div><strong lang="sr">{displaySerbian(item.lemma_sr, alphabet)}</strong> · {language === "en" ? item.translation_en : item.translation_ru}</div>
+          <div className="words-actions">
+            {deleteId === item.id ? <>
+              <span>{t("Удалить карточку?")}</span>
+              <button type="button" disabled={busy} onClick={() => void update(item, true)}>{t("Удалить")}</button>
+              <button type="button" disabled={busy} onClick={() => setDeleteId(undefined)}>{t("Отмена")}</button>
+            </> : <>
+              <button type="button" disabled={busy || loading} onClick={() => void update(item, false)}>{t(item.paused ? "Возобновить повторения" : "Приостановить повторения")}</button>
+              <button type="button" disabled={busy || loading} onClick={() => setDeleteId(item.id)}>{t("Удалить")}</button>
+            </>}
+          </div>
+        </li>)}</ul>
+        {hasMore && <button type="button" disabled={loading || busy} onClick={() => reloadList(items.length)}>{t("Показать ещё")}</button>}
       </>}
-    </article>}
-    {mode === "list" && <>
-      <label className="words-search">{t("Поиск слов")} <input value={query} maxLength={120} onChange={event => { setItems([]); setHasMore(false); setLoading(true); setQuery(event.target.value); }} /></label>
-      {!loading && !error && items.length === 0 && <p>{t("Слова не найдены.")}</p>}
-      {error && !busy && <button type="button" onClick={() => reloadList(0)}>{t("Повторить загрузку")}</button>}
-      <ul className="words-list">{items.map(item => <li key={item.id}>
-        <div><strong lang="sr">{displaySerbian(item.lemma_sr, alphabet)}</strong> · {language === "en" ? item.translation_en : item.translation_ru}</div>
-        <div className="words-actions">
-          {deleteId === item.id ? <>
-            <span>{t("Удалить карточку?")}</span>
-            <button type="button" disabled={busy} onClick={() => void update(item, true)}>{t("Удалить")}</button>
-            <button type="button" disabled={busy} onClick={() => setDeleteId(undefined)}>{t("Отмена")}</button>
-          </> : <>
-            <button type="button" disabled={busy || loading} onClick={() => void update(item, false)}>{t(item.paused ? "Возобновить повторения" : "Приостановить повторения")}</button>
-            <button type="button" disabled={busy || loading} onClick={() => setDeleteId(item.id)}>{t("Удалить")}</button>
-          </>}
-        </div>
-      </li>)}</ul>
-      {hasMore && <button type="button" disabled={loading || busy} onClick={() => reloadList(items.length)}>{t("Показать ещё")}</button>}
-    </>}
+    </div>
+    <footer className="words-footer">
+      <div className="words-counts">
+        <span>{t("К повторению")} <strong>{summary ? summary.new + summary.due : "—"}</strong></span>
+        <span>{t("Осталось сегодня")} <strong>{summary ? `${summary.remaining} / ${summary.limit}` : "—"}</strong></span>
+      </div>
+      {mode === "list"
+        ? <button type="button" onClick={resumeStudy} disabled={busy}>{t("Назад к словам")}</button>
+        : <button type="button" disabled={loading || busy} onClick={() => {
+            setMode("list"); setItems([]); setHasMore(false); setLoading(true);
+          }}>{t("Картотека слов")}</button>}
+    </footer>
   </WordDialog>;
 }
