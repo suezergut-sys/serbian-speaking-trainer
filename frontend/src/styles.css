@@ -1134,3 +1134,26 @@ button { cursor: pointer; background: var(--panel); }
 .payment-admin-request { padding-block: 1rem; border-bottom: 1px solid var(--line); }
 .payment-admin-request h3 { font-size: 1rem; }
 @media (max-width: 420px) { .payment-form { padding: .75rem; } .payment-form header { flex-wrap: wrap; } .payment-value { grid-template-columns: minmax(0, 1fr); } .payment-value button { justify-self: start; } }
+
+.word-tooltip--interactive { gap: .55rem; }
+.word-tooltip--interactive button { pointer-events: auto; }
+.word-offer { display: grid; gap: .4rem; }
+.words-dialog { width: min(42rem, calc(100% - 24px)); max-height: 88dvh; overflow: auto; color: var(--text); background: var(--reward-background); border: 1px solid var(--line); border-radius: 20px; padding: clamp(.85rem, 3vw, 1.5rem); }
+.words-dialog::backdrop { background: rgba(2, 9, 20, .77); }
+.words-heading, .words-counts, .words-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.words-heading h2 { flex: 1; margin: .35rem 0; }
+.words-counts { margin: 1rem 0; color: var(--muted); gap: .65rem 1rem; }
+.words-counts strong { color: var(--text); }
+.words-dialog button, .word-offer button, .words-search input { font: inherit; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .7rem; }
+.words-dialog button:hover:not(:disabled), .word-offer button:hover:not(:disabled) { border-color: var(--blue); }
+.words-dialog button:disabled, .word-offer button:disabled { background: var(--panel); color: var(--muted); opacity: .7; }
+.words-search { display: grid; gap: .4rem; margin-top: 1rem; }
+.words-dialog .words-error, .word-offer .words-error { color: var(--settings-error); }
+.words-card { text-align: center; margin: 1rem 0 0; border: 1px solid var(--line); border-radius: 15px; padding: 1rem; background: var(--panel); }
+.words-card h3 { font-size: clamp(1.4rem, 5vw, 2rem); overflow-wrap: anywhere; margin: .25rem 0 1rem; }
+.words-translation { font-size: 1.2rem; color: var(--cyan); }
+.words-ratings { display: grid; gap: .5rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.words-ratings button { display: grid; gap: .25rem; justify-items: center; }
+.words-ratings small { color: var(--muted); }
+.words-list { padding: 0; list-style: none; }
+.words-list li { display: grid; gap: .55rem; padding: .65rem 0; border-bottom: 1px solid var(--line); }

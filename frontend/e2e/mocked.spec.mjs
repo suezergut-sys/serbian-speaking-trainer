@@ -34,11 +34,13 @@ async function mockApp(page, submitted) {
     const method = request.method();
     let body;
     if (path === "/api/auth/me" && method === "GET") body = account;
+    else if (path === "/api/auth/me/android-premium" && method === "POST") body = { ...account, access_tier: "premium" };
     else if (path === "/api/auth/me/preferences") {
       if (method === "PATCH") assistanceEnabled = request.postDataJSON().assistance_enabled;
       body = { assistance_enabled: assistanceEnabled };
     }
     else if (path === "/api/topics" && method === "GET") body = [topic];
+    else if (path === "/api/word-cards/summary") body = { total: 0, new: 0, due: 0, limit: 20, remaining: 20, resets_at: "2026-12-02T00:00:00Z", next_due_at: null };
     else if (path === "/api/review-phrases/summary" && method === "GET") body = { phrase_count: 0 };
     else if (path === "/api/sessions/start" && method === "POST") body = { session, exercise: exercise("exercise-1", "Я хочу открыть счёт.") };
     else if (path === "/api/transcriptions" && method === "POST") body = { text: "Želim da otvorim račun." };
@@ -359,4 +361,77 @@ for (const native of [false, true]) {
       await expect(page.getByLabel("Версия приложения", { exact: true })).toHaveText(`v.${releaseVersion}`);
     });
   }
+}
+for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]) {
+  test(`Vocabulary cards: ${layout} ${language}`, async ({ page }) => {
+    const native = layout === "android";
+    const en = language === "en";
+    const limit = native ? 100 : 20;
+    await page.setViewportSize(native ? { width: 393, height: 851 } : { width: 1366, height: 900 });
+    if (native) await page.addInitScript(() => { window.CapacitorCustomPlatform = { name: "android" }; });
+    await mockApp(page, []);
+    if (en) await page.evaluate(() => localStorage.setItem("serbotalk.interface-language", "en"));
+
+    let saved = false;
+    let rated = false;
+    const card = {
+      id: "word-1", lemma_sr: "želeti", translation_ru: "хотеть", translation_en: "to want",
+      example_sr: "Želim da otvorim novi tekući račun.", source_text: "Я хочу открыть новый текущий счёт.",
+      source_language: "ru", paused: false, revision: 0, due_at: "2026-12-01T10:00:00Z",
+    };
+    const summary = () => ({ total: Number(saved), new: Number(saved && !rated), due: 0,
+      limit, remaining: limit - Number(rated), resets_at: "2099-01-01T00:00:00Z",
+      next_due_at: rated ? "2099-01-01T00:00:00Z" : null });
+    const json = (route, body) => route.fulfill({ json: body });
+    await page.route("**/api/auth/me/android-premium", route => json(route, { ...account, access_tier: "premium" }));
+    await page.route("**/api/sessions/start", route => json(route, { session, exercise: exercise("exercise-1", "Я хочу открыть новый текущий счёт.") }));
+    await page.route("**/api/exercises/*/word-hints", route => json(route, { word_ru: en ? "want" : "хочу", translation_sr: "želim" }));
+    await page.route("**/api/word-cards/summary", route => json(route, summary()));
+    await page.route("**/api/word-cards/next", route => json(route, { summary: summary(), card: saved && !rated ? card : null,
+      intervals_seconds: { again: 60, hard: 330, good: 600, easy: 86400 } }));
+    await page.route("**/api/word-cards", route => {
+      expect(route.request().postDataJSON()).toEqual({ exercise_id: "exercise-1", word: en ? "want" : "хочу", language });
+      saved = true;
+      return json(route, { card, created: true });
+    });
+    await page.route("**/api/word-cards/*/reviews", route => {
+      expect(route.request().postDataJSON()).toMatchObject({ rating: "again", revision: 0 });
+      rated = true;
+      return json(route, { next_due_at: "2099-01-01T00:00:00Z" });
+    });
+
+    await page.goto("/");
+    if (native) await page.getByRole("button", { name: en ? "Practice" : "Тренировка", exact: true }).click();
+    const hint = page.getByRole("button", { name: en ? "want" : "хочу", exact: true });
+    await hint.click();
+    let prompt = page.getByRole("dialog", { name: en ? "Word hint" : "Подсказка к слову" });
+    await expect(prompt.getByText(en ? "Add this word to practice?" : "Добавить слово для запоминания?")).toBeVisible();
+    await prompt.getByRole("button", { name: en ? "Not now" : "Не сейчас" }).click();
+    expect(saved).toBe(false);
+    await hint.click();
+    await hint.click();
+    prompt = page.getByRole("dialog", { name: en ? "Word hint" : "Подсказка к слову" });
+    await expect(prompt.getByText(en ? "Add this word to practice?" : "Добавить слово для запоминания?")).toHaveCount(0);
+    await prompt.getByRole("button", { name: en ? "Add to Words" : "Добавить в слова" }).click();
+    await expect(prompt.getByText(en ? /Added to Words|Already in Words/ : /Добавлено в слова|Уже в словах/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    if (native) await page.getByRole("button", { name: en ? "Topics" : "Темы", exact: true }).click();
+    const grid = page.locator(native ? ".android-topic-list" : ".desktop-topic-grid");
+    const words = grid.getByRole("button", { name: en ? /^Words/ : /^Слова/ });
+    const wordsBox = await words.boundingBox();
+    const reviewBox = await grid.getByRole("button").first().boundingBox();
+    expect(wordsBox.y).toBeCloseTo(reviewBox.y, 0);
+    expect(wordsBox.x).toBeGreaterThan(reviewBox.x);
+    await words.click();
+    const deck = page.getByRole("dialog", { name: en ? "Words" : "Слова", exact: true });
+    await expect(deck.getByText(`${limit} / ${limit}`)).toBeVisible();
+    await deck.getByRole("button", { name: en ? "Start reviewing" : "Начать повторение" }).click();
+    await expect(deck.getByRole("heading", { name: "želeti" })).toBeVisible();
+    await expect(deck.getByText(en ? "to want" : "хотеть", { exact: true })).toHaveCount(0);
+    await deck.getByRole("button", { name: en ? "Show translation" : "Показать перевод" }).click();
+    await expect(deck.getByText(en ? "to want" : "хотеть", { exact: true })).toBeVisible();
+    await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
+    await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
+    expect(await deck.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  });
 }

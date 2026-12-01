@@ -27,6 +27,7 @@ from app.api.statistics import router as statistics_router
 from app.api.topics import router as topics_router
 from app.api.transcriptions import router as transcriptions_router
 from app.api.review import router as review_router
+from app.api.word_cards import router as word_cards_router
 from app.config import get_settings
 from app.request_metrics import start_request_metrics, stop_request_metrics
 from app.services.interface_language import interface_language, parse_interface_language
@@ -166,4 +167,5 @@ app.include_router(attempts_router, prefix="/api", dependencies=[Depends(model_d
 app.include_router(topics_router, prefix="/api", dependencies=[Depends(model_debug_context)])
 app.include_router(sessions_router, prefix="/api", dependencies=[Depends(model_debug_context)])
 app.include_router(review_router, prefix="/api", dependencies=[Depends(model_debug_context)])
+app.include_router(word_cards_router, prefix="/api", dependencies=[Depends(model_debug_context)])
 app.include_router(statistics_router, prefix="/api")

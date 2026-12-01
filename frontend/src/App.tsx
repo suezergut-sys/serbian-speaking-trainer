@@ -25,6 +25,9 @@ import { SettingsView } from "./SettingsView";
 import { PremiumView } from "./PremiumView";
 import { PremiumBadge } from "./PremiumBadge";
 import { sortedPersonalTopics } from "./personalTopics";
+import { WordsView } from "./WordsView";
+import { SaveWordOffer } from "./SaveWordOffer";
+import { fetchWordSummary, type WordSummary } from "./api/wordCards";
 import { WordHintToken } from "./WordHintToken";
 import { splitHintFragments } from "./sourceWords";
 import { hasUnexpectedLetterScript, displaySerbian, displaySerbianInRussianText, readSerbianAlphabet, saveSerbianAlphabet, toSerbianLatin, type SerbianAlphabet } from "./serbianScript";
@@ -102,6 +105,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     home: <><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></>,
     chart: <><path d="M4 19V9M10 19V5M16 19v-7M22 19V2"/></>,
     progress: <><path d="M4 18h16M6 15l4-4 3 2 5-7"/><path d="M16 6h2v2"/></>,
+    bookmark: <path d="M6 4h12v16l-6-4-6 4V4Z" />,
     repeat: <><path d="M20.49 9.5a8.85 8.85 0 0 0-17.1-.1M3.51 14.5a8.85 8.85 0 0 0 17.1.1" strokeWidth="2.4"/><path d="m16 7 4.5 2.5 1-5M8 17l-4.5-2.5-1 5" strokeWidth="2.4"/></>,
     retry: <><path d="M3 10a9 9 0 0 1 16-4l2 2M21 14a9 9 0 0 1-16 4l-2-2" strokeWidth="2.8"/><path fill="currentColor" stroke="none" d="M21.4 3.7 22 9.5 16.3 8.2ZM2.6 20.3 2 14.5l5.7 1.3Z"/></>,
     briefcase: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/></>,
@@ -213,6 +217,13 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   const [topics, setTopics] = useState<TopicListItem[]>([]);
   const [selectedTopic, setSelectedTopic] = useState<string>();
   const [customTopic, setCustomTopic] = useState("");
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const [wordSummary, setWordSummary] = useState<WordSummary>();
+  const hintOfferRef = useRef<{ exerciseId: string; offered: Set<string> } | undefined>(undefined);
+  const [hintOfferKey, setHintOfferKey] = useState<string>();
+  const [savedWordHints, setSavedWordHints] = useState<{ exerciseId: string; words: Map<string, boolean> }>();
+
+  const refreshWords = useCallback(() => { void fetchWordSummary().then(setWordSummary).catch(() => undefined); }, []);
   const [reviewPhraseCount, setReviewPhraseCount] = useState(0);
   const [session, setSession] = useState<TrainingSession>();
   const [exercise, setExercise] = useState<Exercise>();
@@ -270,6 +281,14 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   const mobileLayout = isNative || compact;
   const visiblePanel = !isNative && view !== "practice" ? view === "statistics" ? 2 : view === "premium" ? 3 : 4 : androidPanel;
 
+  useEffect(() => {
+    if (startupState !== "ready") return;
+    const controller = new AbortController();
+    void fetchWordSummary(controller.signal).then(result => {
+      if (!controller.signal.aborted) setWordSummary(result);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [startupState, account.access_tier]);
   useEffect(() => { startUiTiming("topics"); }, []);
   useEffect(() => {
     if (startupState !== "loading" && topics.length) finishUiTimingWhenVisible("topics", mobileLayout ? ".android-topic-list .android-topic" : ".topics .topic");
@@ -500,7 +519,10 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
 
   useEffect(() => {
     androidBackHandlerRef.current = () => {
-      if (androidPanel === 2 && statisticsPage === "phrases") {
+      if (wordsOpen) {
+        setWordsOpen(false);
+        refreshWords();
+      } else if (androidPanel === 2 && statisticsPage === "phrases") {
         setStatisticsPage("activity");
       } else if (androidPanel !== 0) {
         showAndroidPanel(session && androidPanel > 1 ? 1 : 0);
@@ -816,7 +838,13 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   async function showWordHint(word: string, localHint?: Pick<WordHint, "word_ru" | "translation_sr">) {
     if (!exercise || checkingRef.current) return;
     const normalized = word.toLocaleLowerCase("ru-RU");
-    setActiveHint(current => current === normalized ? undefined : normalized);
+    const closing = activeHint === normalized;
+    setActiveHint(closing ? undefined : normalized);
+    if (hintOfferRef.current?.exerciseId !== exercise.id)
+      hintOfferRef.current = { exerciseId: exercise.id, offered: new Set() };
+    const firstOffer = !closing && !hintOfferRef.current.offered.has(normalized);
+    if (firstOffer) hintOfferRef.current.offered.add(normalized);
+    setHintOfferKey(firstOffer ? normalized : undefined);
     const requestKey = `${hintEpochRef.current}:${normalized}`;
     if (hintRequestsRef.current.has(requestKey) || savedHintsRef.current.has(normalized)) return;
     const prepared = localHint ?? exercise.word_hints?.find((hint) => hint.word_ru.toLocaleLowerCase("ru-RU") === normalized);
@@ -854,6 +882,9 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
     });
   }
 
+  const wordCount = wordSummary && Math.min(wordSummary.remaining, wordSummary.new + wordSummary.due);
+  function openWords() { interruptVoice(); setActiveHint(undefined); setWordsOpen(true); }
+  const wordsDialog = wordsOpen && <WordsView alphabet={alphabet} onClose={() => { setWordsOpen(false); refreshWords(); }} onSummary={setWordSummary} onDelete={() => setSavedWordHints(undefined)} />;
   const premiumActive = account.access_tier === "premium" || account.role === "admin";
   const mainTopics = premiumActive ? topics.filter(topic => !topic.is_custom) : topics;
   const personalTopics = premiumActive ? sortedPersonalTopics(topics) : [];
@@ -878,7 +909,16 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
         const word = part;
         const normalized = word.toLocaleLowerCase("ru-RU");
         if (!localHint) return <span key={index}>{part}</span>;
-        return <WordHintToken key={`${part}-${index}`} word={part} used={Boolean(wordHints[normalized])} disabled={checking || Boolean(attempt)} onDismiss={() => setActiveHint(undefined)} active={activeHint === normalized && (mobileLayout ? visiblePanel === 1 : view === "practice")} translation={wordHints[normalized] ? [displaySerbian(wordHints[normalized].translation_sr, alphabet), localHint.note ? t(localHint.note) : ""].filter(Boolean).join(" · ") : t("Загружаем…")} onClick={() => void showWordHint(word, { word_ru: word, translation_sr: localHint.translation_sr })} />;
+        const saved = savedWordHints?.exerciseId === exercise.id ? savedWordHints.words.get(normalized) : undefined;
+        const actions = wordHints[normalized] && (saved !== undefined ? <span role="status">{t(saved && hintOfferKey === normalized ? "Добавлено в слова" : "Уже в словах")}</span> : <SaveWordOffer
+          exerciseId={exercise.id} word={word} language={getLanguage()} ask={hintOfferKey === normalized}
+          onSaved={created => {
+            setSavedWordHints(current => ({
+              exerciseId: exercise.id, words: new Map([...(current?.exerciseId === exercise.id ? current.words : []), [normalized, created]]),
+            }));
+            refreshWords();
+          }} />);
+        return <WordHintToken actions={actions} dialogLabel={t("Подсказка к слову")} key={`${exercise.id}-${getLanguage()}-${part}-${index}`} word={part} used={Boolean(wordHints[normalized])} disabled={checking || Boolean(attempt)} onDismiss={() => setActiveHint(undefined)} active={activeHint === normalized && (mobileLayout ? visiblePanel === 1 : view === "practice")} translation={wordHints[normalized] ? [displaySerbian(wordHints[normalized].translation_sr, alphabet), localHint.note ? t(localHint.note) : ""].filter(Boolean).join(" · ") : t("Загружаем…")} onClick={() => void showWordHint(word, { word_ru: word, translation_sr: localHint.translation_sr })} />;
       }) : t("Готовим фразу…")}
     </h2>;
   }
@@ -930,6 +970,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
   if (mobileLayout) {
     return (
       <div ref={isNative ? undefined : mobileShellRef} className={`android-shell${isNative ? "" : " mobile-web-shell"}`}>
+        {wordsDialog}
         <RewardOverlay reward={reward?.kind === "twenty" ? reward : undefined} />
         <header className="android-header">
           <strong>Serbo<span>Talk</span></strong>
@@ -966,6 +1007,11 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
                 <span className="topic__icon"><Icon name="repeat" /></span>
                 <strong>{t("Повторение")}</strong>
                 <small>{reviewPhraseCount}<span>{t("к повторению")}</span></small>
+              </button>
+              <button className="android-topic" type="button" onClick={openWords}>
+                <span className="topic__icon"><Icon name="bookmark" /></span>
+                <strong>{t("Слова")}</strong>
+                {wordCount !== undefined && <small>{wordCount}<span>{t("к повторению")}</span></small>}
               </button>
               {orderedTopics.map((topic, index) => <Fragment key={topic.id}>
                 {premiumActive && topic.is_custom && index === mainTopics.length && <hr className="topics-divider" aria-label={t("Личные темы")} />}
@@ -1021,6 +1067,7 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
 
   return (
     <div className="app-shell">
+      {wordsDialog}
       <RewardOverlay reward={reward?.kind === "twenty" ? reward : undefined} />
       <header className="topbar">
         <button className="brand" type="button" onClick={resetTraining} aria-label={t("SerboTalk — к практике")}>
@@ -1051,6 +1098,11 @@ function TrainerApp({ account, onAccountChange, onSignOut }: { account: CurrentU
                 <span className="topic__icon"><Icon name="repeat" /></span>
                 <span className="topic__copy"><strong>{t("Фразы для повторения")}</strong><small className="sr-only">{t(reviewPhraseCount ? `${reviewPhraseCount} требуют практики` : "Список пока пуст")}</small></span>
                 <span className="review-topic__count">{reviewPhraseCount}</span>
+              </button>
+              <button className="review-topic desktop-topic-card" type="button" onClick={openWords}>
+                <span className="topic__icon"><Icon name="bookmark" /></span>
+                <span className="topic__copy"><strong>{t("Слова")}</strong></span>
+                {wordCount !== undefined && <span className="review-topic__count">{wordCount}</span>}
               </button>
               {orderedTopics.map((topic, index) => <Fragment key={topic.id}>
                 {premiumActive && topic.is_custom && index === mainTopics.length && <hr className="topics-divider" aria-label={t("Личные темы")} />}
