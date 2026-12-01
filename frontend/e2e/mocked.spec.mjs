@@ -468,7 +468,14 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await expect(deck.getByText("želeti", { exact: true })).toHaveCount(0);
     await expect(deck.getByText(card.example_sr, { exact: true })).toHaveCount(0);
     await deck.getByRole("button", { name: en ? "Show answer" : "Показать ответ" }).click();
-    await expect(deck.getByText("želeti", { exact: true })).toBeVisible();
+    const answer = deck.getByText("želeti", { exact: true });
+    const translation = deck.getByRole("heading", { name: en ? "to want" : "хотеть", exact: true });
+    await expect(answer).toBeVisible();
+    await expect(answer).toHaveCSS("font-weight", "700");
+    await expect(answer).toHaveCSS("color", "rgb(69, 214, 255)");
+    await expect(translation).toHaveCSS("font-weight", "400");
+    const fontSize = locator => locator.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+    expect(await fontSize(answer)).toBeGreaterThan(await fontSize(translation));
     await expect(deck.getByText(card.example_sr, { exact: true })).toBeVisible();
     await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
     await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
