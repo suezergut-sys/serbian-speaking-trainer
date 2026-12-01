@@ -9,6 +9,7 @@ from openai import OpenAI
 
 from app.config import Settings, get_settings
 from app.schemas import AnswerAnalysis, ExerciseGenerationResult, PhrasePreparation, TopicContext, WordHint
+from app.schemas.word_cards import WordCardContent
 from app.schemas.topics import TopicTitleTranslation
 from app.schemas.transcriptions import TranscriptionAssistanceAnalysis
 from app.schemas.attempts import ExplainedAnswerAnalysis
@@ -58,6 +59,9 @@ class StructuredAIProvider(Protocol):
     ) -> AnswerAnalysis: ...
 
     def prepare_phrase(self, *, source_ru: str, canonical_sr: str | None = None) -> PhrasePreparation: ...
+
+
+    def prepare_word_card(self, *, source: str, language: str, hint: str, fragment: str, example: str) -> WordCardContent: ...
 
 
 @lru_cache
@@ -157,12 +161,19 @@ class OpenAIStructuredProvider:
             schema=BilingualPhrasePreparation,
         )
 
+    def prepare_word_card(self, *, source: str, language: str, hint: str, fragment: str, example: str) -> WordCardContent:
+        return self._parse(
+            prompt_name="word_card_v1.md",
+            payload={"source": source, "language": language, "hint": hint, "fragment": fragment, "example": example},
+            schema=WordCardContent,
+        )
+
     def _parse(
         self,
         *,
         prompt_name: str,
         payload: dict[str, object],
-        schema: type[TopicTitleTranslation] | type[TopicContext] | type[ExerciseGenerationResult] | type[AnswerAnalysis] | type[ExplainedAnswerAnalysis] | type[PhrasePreparation] | type[TranscriptionAssistanceAnalysis],
+        schema: type[TopicTitleTranslation] | type[TopicContext] | type[ExerciseGenerationResult] | type[AnswerAnalysis] | type[ExplainedAnswerAnalysis] | type[PhrasePreparation] | type[TranscriptionAssistanceAnalysis] | type[WordCardContent],
     ):
         try:
             instructions = load_prompt(prompt_name)

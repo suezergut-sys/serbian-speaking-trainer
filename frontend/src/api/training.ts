@@ -4,7 +4,7 @@ import { apiUrl } from "./baseUrl";
 import { getLanguage } from "../i18n";
 import { parseFailure, failureOf, withClientFailure, type FailureDiagnostic } from "./failureDiagnostics";
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   let diagnosticId = crypto.randomUUID();
   let readingBody = false;
   const controller = new AbortController();

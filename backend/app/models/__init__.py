@@ -19,7 +19,11 @@ from .entities import (
     WordLearningItem,
 )
 
+from .word_cards import WordCard, WordCardReview
+
 __all__ = [
+    "WordCard",
+    "WordCardReview",
     "PaymentRequest",
     "ModelDebugLog",
     "ModelDebugSetting",

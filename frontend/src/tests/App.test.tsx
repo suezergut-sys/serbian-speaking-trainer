@@ -543,7 +543,9 @@ describe("App", () => {
     const { container } = render(<App />);
     await screen.findByRole("heading", { name: "Я хочу открыть счёт." });
     if (!native) fireEvent.click(screen.getByRole("button", { name: "Темы" }));
-    expect(container.querySelectorAll(".android-topic-list > button")).toHaveLength(2);
+    const homeCards = container.querySelectorAll(".android-topic-list > button");
+    expect(homeCards).toHaveLength(3);
+    expect(homeCards[1]).toHaveTextContent("Слова");
     expect(screen.queryByRole("button", { name: /добавить тему|добавить фразу|Свои темы и фразы/ })).not.toBeInTheDocument();
     expect(container.querySelector(".custom-content-form")).toBeNull();
   });
@@ -1561,7 +1563,9 @@ describe("App", () => {
     const { container } = render(<App />);
     await screen.findByRole("button", { name: /В банке/ });
     const grid = container.querySelector(".desktop-topic-grid")!;
-    expect(grid.querySelectorAll(".desktop-topic-card")).toHaveLength(2);
+    const homeCards = grid.querySelectorAll(".desktop-topic-card");
+    expect(homeCards).toHaveLength(3);
+    expect(homeCards[1]).toHaveTextContent("Слова");
     expect(screen.queryByRole("button", { name: /добавить тему|добавить фразу|Свои темы и фразы/ })).not.toBeInTheDocument();
     expect(container.querySelector(".topic-action")).toBeNull();
     expect(fetchMock.mock.calls.some(([url, init]) => init?.method === "POST" && ["/api/topics", "/api/review-phrases", "/api/review-phrases/prepare"].includes(url.toString()))).toBe(false);
