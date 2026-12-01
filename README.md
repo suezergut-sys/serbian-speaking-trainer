@@ -1,6 +1,6 @@
 # Serbian Speaking Trainer
 
-## 01.12.2026 — Android 1.48 подготовлен для Google Play
+## 01.12.2026 — Android 1.48 отправлен на проверку Google Play
 
 Подписанный AAB 1.48 (58) включает новую картотеку, интервальное повторение и подсветку слова в примере. [Сборка и проверки](docs/android-1.48-release.md) и [заметки для магазина](docs/android-1.48-play-notes.txt).
 
