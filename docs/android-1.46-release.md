@@ -1,6 +1,6 @@
 # Android 1.46 (versionCode 56) — APK для проверки на телефоне
 
-Номер версии согласован владельцем 01.12.2026. В срез входят раздел «Слова» из [PR #196](https://github.com/suezergut-sys/serbian-speaking-trainer/pull/196) и новостная плашка.
+Номер версии согласован владельцем 01.12.2026. Исходники и проверки опубликованы в [PR #198](https://github.com/suezergut-sys/serbian-speaking-trainer/pull/198). В срез входят раздел «Слова» из [PR #196](https://github.com/suezergut-sys/serbian-speaking-trainer/pull/196) и новостная плашка.
 
 **Текст на русском**
 
