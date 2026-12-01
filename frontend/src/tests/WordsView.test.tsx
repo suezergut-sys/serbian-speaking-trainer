@@ -25,21 +25,24 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.resetAllMocks(); setLanguage("ru"); });
 
 it.each([
-  ["ru", "Начать повторение", "Показать перевод", "работать", "Не вспомнил"],
-  ["en", "Start reviewing", "Show translation", "to work", "Forgot"],
-] as const)("reveals the translation before ratings in %s", async (language, start, reveal, translation, again) => {
+  ["ru", "Начать повторение", "Показать ответ", "работать", "Не вспомнил", "cyrillic", "радити", "Радим."],
+  ["en", "Start reviewing", "Show answer", "to work", "Forgot", "latin", "raditi", "Radim."],
+] as const)("prompts in %s and reveals the Serbian answer before rating", async (language, start, reveal, prompt, again, alphabet, answer, example) => {
   setLanguage(language);
   vi.mocked(nextWordCard).mockResolvedValueOnce({ summary, card, intervals_seconds: { again: 60, hard: 330, good: 600, easy: 86400 } })
     .mockResolvedValue({ summary: { ...summary, remaining: 19, new: 0 }, card: null, intervals_seconds: {} });
   vi.mocked(rateWordCard).mockResolvedValue({ next_due_at: "2026-12-01T12:01:00Z" });
-  render(<WordsView alphabet="cyrillic" onClose={vi.fn()} onSummary={vi.fn()} />);
+  render(<WordsView alphabet={alphabet} onClose={vi.fn()} onSummary={vi.fn()} />);
   await waitFor(() => expect(screen.getByRole("button", { name: start })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: start }));
-  expect(screen.getByText("радити")).toBeInTheDocument();
-  expect(screen.queryByText(translation)).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: prompt })).toHaveAttribute("lang", language);
+  expect(screen.queryByText(answer)).not.toBeInTheDocument();
+  expect(screen.queryByText(example)).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: new RegExp(again) })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: reveal }));
-  expect(screen.getByText(translation)).toBeInTheDocument();
+  expect(screen.getByText(answer)).toHaveAttribute("lang", "sr");
+  expect(screen.getByText(example)).toBeVisible();
+  expect(screen.getByRole("heading", { name: prompt })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: new RegExp(again) }));
   expect(rateWordCard).toHaveBeenCalledWith(card, "again", expect.any(String));
   await waitFor(() => expect(screen.getByText("19 / 20")).toBeInTheDocument());

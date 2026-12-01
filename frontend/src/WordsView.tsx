@@ -193,9 +193,9 @@ export function WordsView({ alphabet, onClose, onSummary, onDelete }: {
       <button type="button" disabled={loading} onClick={() => { setMode("list"); setItems([]); setHasMore(false); setLoading(true); }}>{t("Картотека слов")}</button>
     </div>}
     {mode === "study" && card && !loading && <article className="words-card">
-      <h3 lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</h3>
-      {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать перевод")}</button> : <>
-        <p className="words-translation" lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</p>
+      <h3 lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</h3>
+      {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать ответ")}</button> : <>
+        <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>
         <p lang="sr">{displaySerbian(card.example_sr, alphabet)}</p>
         <p lang={card.source_language}>{card.source_text}</p>
         <div className="words-ratings">
