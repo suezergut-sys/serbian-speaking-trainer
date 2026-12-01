@@ -11,7 +11,7 @@ from app.models import User, WordCard, WordCardReview
 from app.schemas.word_cards import RateWordCard, WordCardContent
 from app.services.ai_adapter import get_ai_provider
 from app.services.auth_service import LEGACY_USER_ID
-from app.services.word_cards import WordCardConflict, WordCardLimit, WordCards
+from app.services.word_cards import WordCardConflict, WordCardLimit, WordCards, example_highlight
 from tests.test_english_word_hints import _exercise
 
 
@@ -49,6 +49,8 @@ def test_consent_creates_bilingual_card_once_and_only_for_owner(api_client, db_s
     card = first.json()["card"]
     assert card["lemma_sr"] == "želeti"
     assert card["example_sr"] == phrase.canonical_sr
+    span = card["example_highlight"]
+    assert card["example_sr"][span["start"]:span["end"]].casefold() == "želim"
     assert card["source_exercise_id"] == exercise.id
     assert card["translation_en"] == "to want"
     assert api_client.get(base, params={"q": "ХОТЕТЬ"}).json()["cards"] == [card]
@@ -57,6 +59,18 @@ def test_consent_creates_bilingual_card_once_and_only_for_owner(api_client, db_s
     assert repeated.status_code == 200, repeated.text
     assert repeated.json() == {"created": False, "card": card}
     assert len(calls) == 1
+    # An older card can recover the inflected form from the source hint.
+    stored = db_session.get(WordCard, card["id"])
+    stored.example_focus_sr = None
+    db_session.commit()
+    recovered = api_client.get(base + "/next").json()["card"]
+    assert recovered["example_highlight"] == span
+    assert len(calls) == 1
+    # A new card keeps its highlighted form when its source is no longer linked.
+    stored.example_focus_sr = "želim"
+    stored.source_exercise_id = None
+    db_session.commit()
+    assert api_client.get(base + "/next").json()["card"]["example_highlight"] == span
     other = User(id=str(uuid4()), email="other@example.com", role="user", access_tier="premium")
     db_session.add(other)
     db_session.commit()
@@ -67,6 +81,16 @@ def test_consent_creates_bilingual_card_once_and_only_for_owner(api_client, db_s
     assert api_client.delete(f'{base}/{card["id"]}').status_code == 404
     assert api_client.post(f'{base}/{card["id"]}/reviews',
                            json={"request_id": str(uuid4()), "rating": "good", "revision": 0}).status_code == 404
+
+
+@pytest.mark.parametrize("example,focus,expected", [
+    ("Mogu, pa mogu opet.", "go", None),
+    ("💬 Желим да радим.", "želim", "Желим"),
+    ("Odmah se vraćam kući.", "se vraćam", "se vraćam"),
+])
+def test_example_highlight_uses_complete_words_and_original_offsets(example, focus, expected):
+    span = example_highlight(example, focus)
+    assert (example[span.start:span.end] if span else None) == expected
 
 
 def test_review_return_priority_replay_and_stale_write(db_session):

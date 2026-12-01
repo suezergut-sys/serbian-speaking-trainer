@@ -11,7 +11,7 @@ vi.mock("../api/wordCards", () => ({
 
 const card = {
   id: "card", lemma_sr: "raditi", translation_ru: "работать", translation_en: "to work",
-  example_sr: "Radim.", source_text: "Я работаю.", source_language: "ru" as const,
+  example_sr: "💬 Radim.", example_highlight: { start: 2, end: 7 }, source_text: "Я работаю.", source_language: "ru" as const,
   paused: false, revision: 0, due_at: "2026-12-01T12:00:00Z",
 };
 const summary = { total: 1, new: 1, due: 0, limit: 20, remaining: 20, resets_at: "2026-12-02T00:00:00Z", next_due_at: null };
@@ -25,8 +25,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.resetAllMocks(); setLanguage("ru"); });
 
 it.each([
-  ["ru", "Показать ответ", "работать", "Не вспомнил", "cyrillic", "радити", "Радим."],
-  ["en", "Show answer", "to work", "Forgot", "latin", "raditi", "Radim."],
+  ["ru", "Показать ответ", "работать", "Не вспомнил", "cyrillic", "радити", "Радим"],
+  ["en", "Show answer", "to work", "Forgot", "latin", "raditi", "Radim"],
 ] as const)("prompts in %s and reveals the Serbian answer before rating", async (language, reveal, prompt, again, alphabet, answer, example) => {
   setLanguage(language);
   vi.mocked(nextWordCard).mockResolvedValueOnce({ summary, card, intervals_seconds: { again: 60, hard: 330, good: 600, easy: 86400 } })
@@ -41,7 +41,9 @@ it.each([
   expect(screen.queryByRole("button", { name: new RegExp(again) })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: reveal }));
   expect(screen.getByText(answer)).toHaveAttribute("lang", "sr");
-  expect(screen.getByText(example)).toBeVisible();
+  const highlighted = screen.getByText(example, { exact: true });
+  expect(highlighted).toHaveClass("words-example-focus");
+  expect(highlighted.parentElement).toHaveTextContent(`💬 ${example}.`);
   expect(screen.getByRole("heading", { name: prompt })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: new RegExp(again) }));
   expect(rateWordCard).toHaveBeenCalledWith(card, "again", expect.any(String));

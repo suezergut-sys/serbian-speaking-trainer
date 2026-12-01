@@ -376,7 +376,7 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     let rated = false;
     const card = {
       id: "word-1", lemma_sr: "želeti", translation_ru: "хотеть", translation_en: "to want",
-      example_sr: "Želim da otvorim novi tekući račun.", source_text: "Я хочу открыть новый текущий счёт.",
+      example_sr: "Želim da otvorim novi tekući račun.", example_highlight: { start: 0, end: 5 }, source_text: "Я хочу открыть новый текущий счёт.",
       source_language: "ru", paused: false, revision: 0, due_at: "2026-12-01T10:00:00Z",
     };
     const summary = () => ({ total: Number(saved), new: Number(saved && !rated), due: 0,
@@ -476,7 +476,10 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await expect(translation).toHaveCSS("font-weight", "400");
     const fontSize = locator => locator.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
     expect(await fontSize(answer)).toBeGreaterThan(await fontSize(translation));
-    await expect(deck.getByText(card.example_sr, { exact: true })).toBeVisible();
+    const exampleFocus = deck.locator(".words-example-focus");
+    await expect(exampleFocus).toHaveText("Želim");
+    await expect(exampleFocus).toHaveCSS("color", "rgb(69, 214, 255)");
+    await expect(exampleFocus.locator("..")).toHaveText(card.example_sr);
     await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
     await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
     expect(await deck.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);

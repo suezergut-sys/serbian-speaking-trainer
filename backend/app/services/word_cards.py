@@ -12,14 +12,15 @@ from app.models.word_cards import WordCard, WordCardReview
 from app.repositories import ExerciseRepository, UserRepository
 from app.repositories.word_cards import WordCardRepository
 from app.schemas.word_cards import (
-    NextWordCard, RateWordCard, SaveWordCard, SavedWordCard, WordCardContent,
+    ExampleHighlight, NextWordCard, RateWordCard, SaveWordCard, SavedWordCard, WordCardContent,
     WordCardPage, WordCardSummary, WordCardView,
 )
 from app.services.ai_adapter import AIServiceError, StructuredAIProvider
-from app.services.hint_alignment import aligned_word_hints, words
+from app.services.hint_alignment import WORD, aligned_word_hints, words
 from app.services.serbian_standard import is_ekavian_candidate
 from app.services.serbian_text import normalized_serbian_words, serbian_latin
 from app.services.source_versions import exercise_versions, source_matches_language
+from app.services.word_hints import all_word_hints
 
 
 class WordCardNotFound(Exception):
@@ -55,10 +56,23 @@ def folded(value: str) -> str:
     return " ".join(normalize("NFC", value).casefold().split())
 
 
-def card_view(card: WordCard) -> WordCardView:
+def example_highlight(example: str, fragment: str) -> ExampleHighlight | None:
+    target = words(serbian_latin(fragment))
+    if not target:
+        return None
+    matches = list(WORD.finditer(example))
+    tokens = [serbian_latin(match.group()).casefold() for match in matches]
+    for index in range(len(tokens) - len(target) + 1):
+        if tokens[index:index + len(target)] == target:
+            return ExampleHighlight(start=matches[index].start(), end=matches[index + len(target) - 1].end())
+    return None
+
+
+def card_view(card: WordCard, recovered_focus: str | None = None) -> WordCardView:
     return WordCardView(
         id=card.id, lemma_sr=card.lemma_sr, translation_ru=card.translation_ru,
         translation_en=card.translation_en, example_sr=card.example_sr,
+        example_highlight=example_highlight(card.example_sr, card.example_focus_sr or recovered_focus or card.lemma_sr),
         source_exercise_id=card.source_exercise_id, source_text=card.source_text, source_language=card.source_language,
         paused=card.paused, revision=card.revision, due_at=utc(card.due_at),
     )
@@ -126,7 +140,8 @@ class WordCards:
         now = datetime.now(timezone.utc)
         card = WordCard(
             user_id=self.user_id, identity=key, origin=origin, **content.model_dump(),
-            example_sr=canonical, source_exercise_id=exercise_id, source_text=source, source_language=request.language,
+            example_sr=canonical, example_focus_sr=hint["translation_sr"],
+            source_exercise_id=exercise_id, source_text=source, source_language=request.language,
             search_text=folded(" ".join(content.model_dump().values())),
             schedule=Card(due=now).to_dict(), due_at=now, created_at=now,
         )
@@ -153,6 +168,20 @@ class WordCards:
         return WordCardSummary(total=total, new=new, due=due, limit=limit, remaining=remaining,
                                resets_at=end, next_due_at=utc(next_due) if next_due else None)
 
+    def recover_example_focus(self, card: WordCard) -> str | None:
+        if card.example_focus_sr is not None or not card.source_exercise_id:
+            return None
+        exercise = self.exercises.get_owned(card.source_exercise_id)
+        if exercise is None:
+            return None
+        meta = exercise.target_hints_json
+        hints = all_word_hints(exercise.source_ru, meta.get("word_hints", []), card.example_sr, meta.get("source_versions"))
+        # The origin hash identifies the original hinted form without guessing a stem.
+        return next((
+            hint["translation_sr"] for hint in hints
+            if identity(exercise.id, normalized_serbian_words(hint["translation_sr"])) == card.origin
+        ), None)
+
     def next(self, now: datetime) -> NextWordCard:
         summary = self.summary(now)
         card = self.cards.next(now) if summary.remaining else None
@@ -162,7 +191,7 @@ class WordCards:
         for name, rating in RATINGS.items():
             scheduled, _ = SCHEDULER.review_card(Card.from_dict(card.schedule), rating, now)
             intervals[name] = int((scheduled.due - now).total_seconds())
-        return NextWordCard(summary=summary, card=card_view(card), intervals_seconds=intervals)
+        return NextWordCard(summary=summary, card=card_view(card, self.recover_example_focus(card)), intervals_seconds=intervals)
 
     def rate(self, card_id: str, request: RateWordCard, now: datetime | None = None) -> datetime:
         self.lock()

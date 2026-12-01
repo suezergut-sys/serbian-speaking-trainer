@@ -33,11 +33,17 @@ class SaveWordCard(BaseModel):
     language: Literal["ru", "en"]
 
 
+class ExampleHighlight(BaseModel):
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+
+
 class WordCardView(WordCardContent):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
     example_sr: str
+    example_highlight: ExampleHighlight | None = None
     source_exercise_id: str | None
     source_text: str
     source_language: Literal["ru", "en"]
