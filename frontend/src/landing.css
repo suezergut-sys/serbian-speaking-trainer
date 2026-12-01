@@ -25,7 +25,6 @@
 .landing-lead { max-width: 440px; color: #a1b4cf; font-size: 16px; line-height: 1.8; }
 .landing-actions { display: flex; gap: 14px; align-items: stretch; margin-top: 30px; flex-wrap: wrap; }
 .landing-store { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 22px; background: #09172a; border: 1px solid #2d4564; border-radius: 9px; font-size: 14px; }
-.landing-store small { display: block; font-size: 10px; margin-top: 3px; color: #acbdd4; }
 .landing-store:hover { border-color: var(--blue); }
 .landing-hero-note { font-size: 11px; color: var(--muted); margin-top: 17px; }
 .landing-explore { display: inline-flex; align-items: center; gap: 25px; font-size: 12px; margin-top: 48px; color: #bdcde2 !important; }
