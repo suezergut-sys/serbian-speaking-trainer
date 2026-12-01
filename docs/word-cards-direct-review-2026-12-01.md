@@ -29,3 +29,11 @@
 
 - ESLint изменённых файлов, typecheck, production build и 3 компонентных теста. 12 локальных сценариев карточек, новости и подсказок прошли.
 - Четыре сценария карточек после публикации с синтетическим API подтвердили голубой цвет, крупный жирный сербский ответ и более мелкое обычное начертание RU/EN.
+
+## Подсветка слова в примере
+
+Проверено 01.12.2026 16:47 МСК. [PR #208](https://github.com/suezergut-sys/serbian-speaking-trainer/pull/208) влит на `3795fe0038d404dd9b32b49c065289d68321a12a`. [Web](https://vercel.com/suezerguts-projects/serbian-speaking-trainer/9SWzT3dXQmfkXFCuZGWCSPn5EJEW) и [API](https://vercel.com/suezerguts-projects/serbian-speaking-trainer-api/3uLbR1JjRcpED9T1XFLyy9oXD2au) READY / production. Алиасы указывают на этот SHA.
+
+- 23 серверных и 6 компонентных тестов, ESLint изменённых файлов, typecheck, production build, 12 локальных браузерных сценариев прошли. Проверены форма из подсказки, восстановление старой карточки, целые слова и оба алфавита.
+- SQLite upgrade/downgrade/upgrade и production PostgreSQL upgrade `89c77f0ee731 → c1ebee86e055` прошли. OpenAPI содержит границы подсветки. `/app` и `/api/health` вернули 200, следующая карточка без входа вернула 401. Запрос error-логов API за 15 минут не вернул событий.
+- Четыре браузерных сценария RU/EN на опубликованном клиенте с синтетическим API прошли. Для `želeti` подсвечивается `Želim` в предложении.
