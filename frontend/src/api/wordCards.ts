@@ -8,6 +8,7 @@ export type WordCard = {
   translation_ru: string;
   translation_en: string;
   example_sr: string;
+  example_highlight?: { start: number; end: number } | null;
   source_exercise_id?: string | null;
   source_text: string;
   source_language: InterfaceLanguage;

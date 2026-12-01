@@ -23,6 +23,7 @@ class WordCard(Base):
     translation_ru: Mapped[str] = mapped_column(String(200))
     translation_en: Mapped[str] = mapped_column(String(200))
     example_sr: Mapped[str] = mapped_column(Text)
+    example_focus_sr: Mapped[str | None] = mapped_column(Text)
     source_exercise_id: Mapped[str | None] = mapped_column(ForeignKey("exercises.id", ondelete="SET NULL"))
     source_text: Mapped[str] = mapped_column(Text)
     source_language: Mapped[str] = mapped_column(String(2))

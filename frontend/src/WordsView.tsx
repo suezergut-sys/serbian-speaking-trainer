@@ -13,6 +13,17 @@ function intervalLabel(seconds: number): string {
   return format.format(Math.max(1, Math.round(seconds / (seconds < 3600 ? 60 : seconds < 86400 ? 3600 : 86400))));
 }
 
+function WordCardExample({ card, alphabet }: { card: WordCard; alphabet: SerbianAlphabet }) {
+  const { example_sr: example, example_highlight: span } = card;
+  // API offsets count Unicode characters, including any before the Serbian target.
+  const characters = Array.from(example);
+  if (!span || span.start < 0 || span.end <= span.start || span.end > characters.length) {
+    return <p lang="sr">{displaySerbian(example, alphabet)}</p>;
+  }
+  const segment = (start: number, end?: number) => displaySerbian(characters.slice(start, end).join(""), alphabet);
+  return <p lang="sr">{segment(0, span.start)}<span className="words-example-focus">{segment(span.start, span.end)}</span>{segment(span.end)}</p>;
+}
+
 function localTime(value: string): string {
   return new Intl.DateTimeFormat(getLocale(), { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 }
@@ -188,7 +199,7 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
         <h3 lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</h3>
         {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать ответ")}</button> : <>
           <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>
-          <p lang="sr">{displaySerbian(card.example_sr, alphabet)}</p>
+          <WordCardExample card={card} alphabet={alphabet} />
           <p lang={card.source_language}>{card.source_text}</p>
           <div className="words-ratings">
             {ratings.map(([rating, label]) => <button key={rating} type="button" disabled={busy || !!pending && pending.rating !== rating} onClick={() => void rate(rating)}>
