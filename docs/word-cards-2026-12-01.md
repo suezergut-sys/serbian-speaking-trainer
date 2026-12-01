@@ -38,3 +38,11 @@
 - `/`, `/app`, `/privacy`, `/api/health` вернули 200. На `/app` видна кнопка входа Google, ошибок страницы 0. Неавторизованные `/api/word-cards/summary` и `/api/word-cards/next` через домен web вернули 401. OpenAPI backend содержит маршрут оценки. Запрос error-логов нового backend за 20 минут не вернул событий.
 - Восемь браузерных сценариев на опубликованном JS прошли на RU/EN для desktop web и общего мобильного интерфейса. Применены синтетические ответы API. Реальный учебный аккаунт и физическое Android-устройство остаются для отдельной приёмки.
 - Этот документ обновлён после выпуска. Никакая новая версия приложения для записи доказательств не развёртывалась.
+
+## Смена направления в web
+
+Проверено 01.12.2026 12:30 МСК. [PR #199](https://github.com/suezergut-sys/serbian-speaking-trainer/pull/199) влит на `77abd589b823ab42de87db0aa5400450c1c7cca1`. [Web deployment](https://vercel.com/suezerguts-projects/serbian-speaking-trainer/5Ew568yEeJiM7CSbRJTCcuMaBGkq) READY / production. Домен [serbotalk.app/app](https://serbotalk.app/app) указывает на этот deployment.
+
+- 378 клиентских тестов, ESLint, typecheck и production build прошли. Четыре браузерных сценария RU/EN с сербским ответом прошли локально и на опубликованной сборке с синтетическим API.
+- Production `/app` и `/api/health` вернули 200, `/api/word-cards/next` без входа вернул 401. Ошибок страницы на входе нет, запрос error-логов web за 15 минут событий не вернул.
+- Изменение использует существующий API и расписание FSRS. Android ожидает отдельного выпуска. Этот отчёт добавлен после деплоя.
