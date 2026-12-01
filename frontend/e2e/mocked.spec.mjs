@@ -388,8 +388,13 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await page.route("**/api/exercises/*/word-hints", route => json(route, { word_ru: en ? "want" : "хочу", translation_sr: "želim" }));
     await page.route("**/api/word-cards/summary", route => json(route, summary()));
     await page.route(/\/api\/word-cards\?q=/, route => json(route, { cards: [card], has_more: false }));
-    await page.route("**/api/word-cards/next", route => json(route, { summary: summary(), card: saved && !rated ? card : null,
-      intervals_seconds: { again: 60, hard: 330, good: 600, easy: 86400 } }));
+    let allowFirstCard;
+    const firstCardReady = new Promise(resolve => { allowFirstCard = resolve; });
+    await page.route("**/api/word-cards/next", async route => {
+      await firstCardReady;
+      return json(route, { summary: summary(), card: saved && !rated ? card : null,
+        intervals_seconds: { again: 60, hard: 330, good: 600, easy: 86400 } });
+    });
     await page.route("**/api/word-cards", route => {
       expect(route.request().postDataJSON()).toEqual({ exercise_id: "exercise-1", word: en ? "want" : "хочу", language });
       saved = true;
@@ -425,6 +430,14 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     expect(wordsBox.x).toBeGreaterThan(reviewBox.x);
     await words.click();
     const deck = page.getByRole("dialog", { name: en ? "Words" : "Слова", exact: true });
+    const workspace = deck.locator(".words-body--study");
+    const loading = workspace.getByRole("status");
+    await expect(loading).toHaveText(en ? "Loading card" : "Загружаем карточку");
+    await expect(loading).toHaveCSS("text-align", "center");
+    const loadingBox = await loading.boundingBox();
+    const loadingWorkspace = await workspace.boundingBox();
+    expect(Math.abs(loadingBox.y + loadingBox.height / 2 - loadingWorkspace.y - loadingWorkspace.height / 2)).toBeLessThan(1);
+    allowFirstCard();
     await expect(deck.getByText(`${limit} / ${limit}`)).toBeVisible();
     await expect(deck.getByRole("heading", { name: en ? "to want" : "хотеть", exact: true })).toBeVisible();
     const viewport = page.viewportSize();
@@ -436,6 +449,16 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     await expect(header.getByRole("heading", { name: en ? "Words" : "Слова", exact: true })).toBeVisible();
     const footer = deck.locator("footer");
     await expect(footer.getByText(en ? "Due for review" : "К повторению", { exact: false })).toBeVisible();
+    await expect(footer.getByText(en ? "Reviews today" : "Повторений сегодня", { exact: false })).toBeVisible();
+    const workspaceBox = await workspace.boundingBox();
+    const headerBox = await header.boundingBox();
+    const footerBox = await footer.boundingBox();
+    const topGap = workspaceBox.y - headerBox.y - headerBox.height;
+    const bottomGap = footerBox.y - workspaceBox.y - workspaceBox.height;
+    expect(topGap).toBeGreaterThan(0);
+    expect(Math.abs(topGap - bottomGap)).toBeLessThan(1);
+    expect(workspaceBox.width).toBeCloseTo(headerBox.width, 0);
+    await expect(workspace).toHaveCSS("background-color", "rgba(5, 18, 37, 0.84)");
     const collection = footer.getByRole("button", { name: en ? "Word collection" : "Картотека слов" });
     await collection.click();
     await expect(deck.getByRole("heading", { name: en ? "Word collection" : "Картотека слов" })).toBeVisible();
