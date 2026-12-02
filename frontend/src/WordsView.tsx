@@ -180,9 +180,16 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
 
   return <WordDialog label={t("Слова")} onClose={onClose}>
     <header className="words-heading">
+      <button className="words-close" type="button" aria-label={t("Закрыть")} onClick={onClose}>×</button>
       <h2>{t("Слова")}</h2>
-      <button type="button" onClick={onClose}>{t("Закрыть")}</button>
     </header>
+    <section className="words-progress">
+      <div className="words-counts" aria-live="polite">
+        <span>{t("К повторению")} <strong>{summary ? summary.new + summary.due : "—"}</strong></span>
+        <span>{t("Сегодня")} <strong>{summary ? `${summary.remaining} / ${summary.limit}` : "—"}</strong></span>
+      </div>
+      {summary && <progress aria-label={t("Осталось повторений сегодня")} max={summary.limit} value={summary.remaining} />}
+    </section>
     <div className={mode === "study" ? "words-body words-body--study" : "words-body"}>
       {error && <p className="words-error" role="alert">{t(error)}</p>}
       {loading && <p role="status" className={mode === "study" ? "words-card-loading" : undefined}>
@@ -196,17 +203,12 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
         {waitingUntil && <p>{t(summary.remaining === 0 ? "Лимит обновится" : "Следующее повторение")} <time dateTime={waitingUntil}>{localTime(waitingUntil)}</time></p>}
       </div>}
       {mode === "study" && card && !loading && <article className={revealed ? "words-card words-card--revealed" : "words-card"}>
+        {revealed && <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>}
         <h3 lang={language}>{language === "en" ? card.translation_en : card.translation_ru}</h3>
-        {!revealed ? <button type="button" onClick={() => setRevealed(true)}>{t("Показать ответ")}</button> : <>
-          <p className="words-answer" lang="sr">{displaySerbian(card.lemma_sr, alphabet)}</p>
+        {revealed && <div className="words-examples">
           <WordCardExample card={card} alphabet={alphabet} />
-          <p lang={card.source_language}>{card.source_text}</p>
-          <div className="words-ratings">
-            {ratings.map(([rating, label]) => <button key={rating} type="button" disabled={busy || !!pending && pending.rating !== rating} onClick={() => void rate(rating)}>
-              {t(label)}<small>{intervalLabel(session?.intervals_seconds[rating] ?? 60)}</small>
-            </button>)}
-          </div>
-        </>}
+          <p className="words-example-source" lang={card.source_language}>{card.source_text}</p>
+        </div>}
       </article>}
       {mode === "list" && <>
         <h3>{t("Картотека слов")}</h3>
@@ -230,13 +232,14 @@ export function WordsView({ alphabet, initialSummary, onClose, onSummary, onDele
       </>}
     </div>
     <footer className="words-footer">
-      <div className="words-counts">
-        <span>{t("К повторению")} <strong>{summary ? summary.new + summary.due : "—"}</strong></span>
-        <span>{t("Повторений сегодня")} <strong>{summary ? `${summary.remaining} / ${summary.limit}` : "—"}</strong></span>
-      </div>
+      {mode === "study" && card && !loading && (revealed ? <div className="words-ratings">
+        {ratings.map(([rating, label]) => <button key={rating} type="button" data-rating={rating} disabled={busy || !!pending && pending.rating !== rating} onClick={() => void rate(rating)}>
+          {t(label)}<small>{intervalLabel(session?.intervals_seconds[rating] ?? 60)}</small>
+        </button>)}
+      </div> : <button className="words-reveal" type="button" onClick={() => setRevealed(true)}>{t("Показать перевод")}</button>)}
       {mode === "list"
         ? <button type="button" onClick={resumeStudy} disabled={busy}>{t("Назад к словам")}</button>
-        : <button type="button" disabled={loading || busy} onClick={() => {
+        : <button className="words-collection" type="button" disabled={loading || busy} onClick={() => {
             setMode("list"); setItems([]); setHasMore(false); setLoading(true);
           }}>{t("Картотека слов")}</button>}
     </footer>
