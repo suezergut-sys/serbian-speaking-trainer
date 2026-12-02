@@ -376,8 +376,9 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     let rated = false;
     const card = {
       id: "word-1", lemma_sr: "želeti", translation_ru: "хотеть", translation_en: "to want",
-      example_sr: "Želim da otvorim novi tekući račun.", example_highlight: { start: 0, end: 5 }, source_text: "Я хочу открыть новый текущий счёт.",
-      source_language: "ru", paused: false, revision: 0, due_at: "2026-12-01T10:00:00Z",
+      example_sr: "Želim da otvorim novi tekući račun.", example_highlight: { start: 0, end: 5 },
+      source_text: en ? "I want to open a new current account." : "Я хочу открыть новый текущий счёт.",
+      source_language: language, paused: false, revision: 0, due_at: "2026-12-01T10:00:00Z",
     };
     const summary = () => ({ total: Number(saved), new: Number(saved && !rated), due: 0,
       limit, remaining: limit - Number(rated), resets_at: "2099-01-01T00:00:00Z",
@@ -504,10 +505,17 @@ for (const layout of ["desktop", "android"]) for (const language of ["ru", "en"]
     const exampleFocus = deck.locator(".words-example-focus");
     await expect(exampleFocus).toHaveText("Želim");
     await expect(exampleFocus).toHaveCSS("color", "rgb(69, 214, 255)");
-    await expect(exampleFocus.locator("..")).toHaveText(card.example_sr);
+    const example = exampleFocus.locator("..");
+    await expect(example).toHaveText(card.example_sr);
+    await expect(example).toHaveCSS("text-align", "center");
+    await expect(workspace.getByText(card.source_text, { exact: true })).toHaveCSS("text-align", "center");
     await deck.getByRole("button", { name: en ? /^Forgot/ : /^Не вспомнил/ }).click();
     await expect(deck.getByText(`${limit - 1} / ${limit}`)).toBeVisible();
     await expect(remaining).toHaveAttribute("value", String(limit - 1));
+    const emptyState = workspace.getByRole("status");
+    await expect(emptyState).toContainText(en ? "No cards are due right now." : "Сейчас нет карточек к повторению.");
+    await expect(emptyState.getByText(en ? /Next review/ : /Следующее повторение/)).toHaveCSS("text-align", "center");
+    await expect(emptyState.getByText(en ? "No cards are due right now." : "Сейчас нет карточек к повторению.")).toHaveCSS("text-align", "center");
     expect(await deck.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await header.getByRole("button", { name: en ? "Close" : "Закрыть" }).click();
     await expect(words).toBeDisabled();
